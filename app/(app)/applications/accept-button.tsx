@@ -28,7 +28,11 @@ export function AcceptButton({ id, name }: { id: string; name: string }) {
       // permanently. Showing it here instead would not survive: Next refreshes
       // the route after any server action, the accepted row drops out of the
       // status = 'new' query, and the panel unmounts with the link still on it.
-      if (r.ok) router.push(`/c/${r.clientId}`)
+      // Carry a failed email through as a query flag. Without it the operator
+      // is told nothing: the acceptance looks identical whether the message was
+      // delivered or rejected, so they assume the client has the link when
+      // nobody sent it.
+      if (r.ok) router.push(`/c/${r.clientId}${r.emailed ? '' : '?emailed=0'}`)
     })
   }
 

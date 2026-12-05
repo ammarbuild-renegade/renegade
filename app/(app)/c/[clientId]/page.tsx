@@ -12,10 +12,14 @@ import { CopyLink } from '@/components/copy-link'
  */
 export default async function ClientOverviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ clientId: string }>
+  searchParams: Promise<{ emailed?: string }>
 }) {
   const { clientId } = await params
+  const { emailed } = await searchParams
+  const emailFailed = emailed === '0'
   const supabase = await createClient()
 
   const [{ data: client }, { data: token }, { data: documents }] = await Promise.all([
@@ -39,6 +43,23 @@ export default async function ClientOverviewPage({
 
   return (
     <div className="max-w-2xl">
+      {/* Shown once, straight after accepting, when the acceptance email was
+          rejected. Resend's test sender only delivers to the account holder's
+          own address until a domain is verified, so this is the normal case in
+          development - and without saying so, the operator assumes the client
+          received a link that nobody sent. */}
+      {emailFailed && (
+        <div className="border-destructive/30 bg-destructive/5 mb-4 rounded-lg border p-4">
+          <p className="text-destructive text-sm font-medium">
+            The acceptance email could not be sent.
+          </p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Nothing has reached the client. Copy the onboarding link below and send it to them
+            yourself.
+          </p>
+        </div>
+      )}
+
       <section className="border-border rounded-lg border p-5">
         <h2 className="font-display mb-1 text-lg font-semibold">Onboarding</h2>
 
