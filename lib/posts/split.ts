@@ -12,7 +12,7 @@
  * and silently mangling someone's writing is worse than asking.
  */
 
-export type SplitStrategy = 'heading' | 'rule' | 'blank-line'
+export type SplitStrategy = 'heading' | 'label' | 'rule' | 'blank-line'
 
 export type SplitCandidate = {
   strategy: SplitStrategy
@@ -24,6 +24,20 @@ export type SplitCandidate = {
 function byHeading(text: string): string[] {
   return text
     .split(/^#{2,6} .*$/m)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+/**
+ * Lines that label a post rather than mark it up: "Post 1", "3.", "#4".
+ *
+ * Needed because .docx and .pdf lose all structure when their text is
+ * extracted. A Word file whose headings read "Post 1" arrives as the plain
+ * line "Post 1", so the heading strategy finds nothing and only this works.
+ */
+function byLabel(text: string): string[] {
+  return text
+    .split(/^[ \t]*(?:post[ \t]*#?\d+|#?\d{1,2}[.)])[ \t]*$/gim)
     .map((s) => s.trim())
     .filter(Boolean)
 }
@@ -66,6 +80,7 @@ function usable(posts: string[]): string[] {
 export function splitCandidates(text: string): SplitCandidate[] {
   const candidates: SplitCandidate[] = [
     { strategy: 'heading', label: 'Markdown headings (## …)', posts: usable(byHeading(text)) },
+    { strategy: 'label', label: 'Numbered labels (Post 1, 2., …)', posts: usable(byLabel(text)) },
     { strategy: 'rule', label: 'Horizontal rules (---)', posts: usable(byRule(text)) },
     { strategy: 'blank-line', label: 'Blank lines', posts: usable(byBlankLine(text)) },
   ]
@@ -79,6 +94,13 @@ export function splitCandidates(text: string): SplitCandidate[] {
 
 /** Applies one strategy. Returns an empty array when it does not fit. */
 export function splitPosts(text: string, strategy: SplitStrategy): string[] {
-  const fn = strategy === 'heading' ? byHeading : strategy === 'rule' ? byRule : byBlankLine
+  const fn =
+    strategy === 'heading'
+      ? byHeading
+      : strategy === 'label'
+        ? byLabel
+        : strategy === 'rule'
+          ? byRule
+          : byBlankLine
   return usable(fn(text))
 }
