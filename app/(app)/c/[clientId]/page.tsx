@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { CopyLink } from '@/components/copy-link'
 
@@ -114,6 +115,12 @@ export default async function ClientOverviewPage({
             </div>
           ))}
         </dl>
+        <p className="mt-3 text-sm">
+          <Link href={`/c/${clientId}/posts`} className="text-brand hover:underline">
+            Review past posts
+          </Link>
+        </p>
+
         {(counts.past_post ?? 0) < 5 && (
           <p className="text-muted-foreground mt-3 text-xs">
             Fewer than five past posts means no usable gold set — the Voice Card will be doing voice
