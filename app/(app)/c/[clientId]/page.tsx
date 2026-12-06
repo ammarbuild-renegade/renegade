@@ -122,6 +122,18 @@ export default async function ClientOverviewPage({
           <Link href={`/c/${clientId}/voice-card`} className="text-brand hover:underline">
             Voice Card
           </Link>
+          <Link href={`/c/${clientId}/blueprint`} className="text-brand hover:underline">
+            Blueprint
+          </Link>
+          <Link href={`/c/${clientId}/vault`} className="text-brand hover:underline">
+            Knowledge Vault
+          </Link>
+          <Link href={`/c/${clientId}/pillars`} className="text-brand hover:underline">
+            Pillars
+          </Link>
+          <Link href={`/c/${clientId}/interview-brief`} className="text-brand hover:underline">
+            Interview brief
+          </Link>
         </p>
 
         {(counts.past_post ?? 0) < 5 && (
