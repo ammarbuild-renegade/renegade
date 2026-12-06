@@ -1,0 +1,63 @@
+import { createClient } from '@/lib/supabase/server'
+import { VoiceCardEditor } from './editor'
+
+export default async function VoiceCardPage({ params }: { params: Promise<{ clientId: string }> }) {
+  const { clientId } = await params
+  const supabase = await createClient()
+
+  const [{ data: card }, { data: posts }] = await Promise.all([
+    supabase
+      .from('voice_cards')
+      .select('sketch, banned_structures, gold_set_ids, generated_at, edited_at')
+      .eq('client_id', clientId)
+      .maybeSingle(),
+    supabase
+      .from('source_documents')
+      .select('id, content')
+      .eq('client_id', clientId)
+      .eq('type', 'past_post')
+      .order('created_at'),
+  ])
+
+  // Only posts with text. One without any teaches nothing and would waste a
+  // slot in a gold set that holds five to eight.
+  const pastPosts = (posts ?? [])
+    .filter((p) => p.content?.trim())
+    .map((p) => ({ id: p.id, content: p.content as string }))
+
+  return (
+    <div className="max-w-3xl">
+      <h1 className="font-display mb-1 text-2xl font-semibold">Voice Card</h1>
+      <p className="text-muted-foreground mb-6 text-sm">
+        How this client writes. Every post the system drafts is held against it, so it is worth
+        correcting until it reads true.
+      </p>
+
+      {/*
+        Keyed on generated_at so a generate or regenerate remounts the editor.
+        The editor seeds its fields from these props with useState, which runs
+        only on mount - without the key, generating a card leaves every field
+        at the empty value it mounted with while the database holds the real
+        one. Saving does not change generated_at, so an operator's unsaved
+        corrections survive a save.
+      */}
+      <VoiceCardEditor
+        key={card?.generated_at ?? 'empty'}
+        clientId={clientId}
+        card={
+          card
+            ? {
+                sketch: card.sketch,
+                banned_structures: (card.banned_structures as string[]) ?? [],
+                gold_set_ids: card.gold_set_ids ?? [],
+                generated_at: card.generated_at,
+                edited_at: card.edited_at,
+              }
+            : null
+        }
+        pastPosts={pastPosts}
+        coldStart={pastPosts.length < 5}
+      />
+    </div>
+  )
+}

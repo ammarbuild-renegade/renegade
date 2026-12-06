@@ -5,6 +5,42 @@ in month six nobody remembers why something was decided in month one.
 
 ---
 
+## 2026-12-06 — The gold set is filtered in code, not only in the prompt
+
+`prompts/voice-card.md` tells the model to return only ids it was given, and
+`generateVoiceCard` filters the returned ids against the client's own past posts anyway.
+The prompt instruction is not the control; the filter is.
+
+A `reference_post` id reaching the gold set is the worst class of bug this system can
+have, because it is silent. The model would write like the creator the client admires,
+the Phase 6 voice-match score would say the post matches, and nothing anywhere would say
+why. By the time anyone noticed, the cause would be unattributable. Two lines of
+filtering against a `Set` is a cheap price for closing that off.
+
+The same reasoning applies to any later prompt that returns ids: validate them against
+what was supplied, never trust the model to have obeyed.
+
+---
+
+## 2026-12-06 — The Voice Card editor is keyed on `generated_at`
+
+The editor seeds its fields from props with `useState`, which runs only on mount. After
+`generateVoiceCard` revalidates the route, React re-renders the component with the new
+card but keeps the old state — so the first generation rendered an editor with an empty
+sketch, no banned structures and no gold set while the database held all three. The data
+was right and the screen was wrong, which is the harder version of the bug to notice.
+
+Fixed with `key={card?.generated_at ?? 'empty'}` in the page, which remounts the editor
+and re-runs the initialisers. Chosen over syncing props into state in an effect because
+the key is one line and has no intermediate render showing stale values.
+
+`generated_at` rather than `edited_at` on purpose: saving must not remount, or an
+operator's unsaved corrections elsewhere on the screen would vanish on every save.
+Regenerating does change `generated_at`, and losing corrections there is intended and
+warned about in the UI.
+
+---
+
 ## 2026-11-25 — Deleting a client leaves its uploaded files behind. Known, deferred.
 
 Found while clearing test data before a demo. Deleting a client removes every row that

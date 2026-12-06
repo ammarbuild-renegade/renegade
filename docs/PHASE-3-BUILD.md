@@ -417,6 +417,11 @@ const coldStart = material.pastPosts.length < 5
 - A **Generate** button when none exists, **Regenerate** when one does
 - Saving sets `edited_at`
 
+> **Key the editor on `generated_at`.** The fields are seeded from props with `useState`, which
+> runs only on mount, so after generating you get an editor full of empty values while the
+> database holds the real card — right data, wrong screen. `key={card?.generated_at ?? 'empty'}`
+> remounts it. Not `edited_at`: saving must not remount, or unsaved corrections vanish on save.
+
 > **Show the cold-start state plainly.** When there are fewer than five past posts, say on the
 > screen that this is voice direction rather than voice matching, and that the score in Phase 6
 > will not yet be meaningful. `CLAUDE.md` requires this. A confident-looking Voice Card built
