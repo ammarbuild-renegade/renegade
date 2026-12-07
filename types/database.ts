@@ -41,7 +41,7 @@ export type Database = {
     Tables: {
       applications: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           company: string | null
           converted_client_id: string | null
           created_at: string
@@ -55,8 +55,9 @@ export type Database = {
           scored_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           company?: string | null
           converted_client_id?: string | null
           created_at?: string
@@ -71,7 +72,7 @@ export type Database = {
           status?: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           company?: string | null
           converted_client_id?: string | null
           created_at?: string
@@ -95,6 +96,45 @@ export type Database = {
           },
         ]
       }
+      blueprints: {
+        Row: {
+          audience: string
+          client_id: string
+          created_at: string
+          edited_at: string | null
+          generated_at: string
+          point_of_view: NonNullable<Json>
+          positioning: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          client_id: string
+          created_at?: string
+          edited_at?: string | null
+          generated_at?: string
+          point_of_view?: NonNullable<Json>
+          positioning: string
+        }
+        Update: {
+          audience?: string
+          client_id?: string
+          created_at?: string
+          edited_at?: string | null
+          generated_at?: string
+          point_of_view?: NonNullable<Json>
+          positioning?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blueprints_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brand_kits: {
         Row: {
           accent_color: string | null
@@ -105,6 +145,7 @@ export type Database = {
           primary_color: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           client_id: string
@@ -140,6 +181,7 @@ export type Database = {
           email: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
@@ -172,6 +214,7 @@ export type Database = {
           operator_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           company?: string | null
           created_at?: string
@@ -208,6 +251,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
@@ -240,6 +284,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           booking_url?: string | null
           created_at?: string
@@ -256,6 +301,94 @@ export type Database = {
         }
         Relationships: []
       }
+      pillars: {
+        Row: {
+          client_id: string
+          created_at: string
+          description: string
+          evidence: string
+          id: string
+          name: string
+          r3_objective: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          description: string
+          evidence: string
+          id?: string
+          name: string
+          r3_objective: string
+          sort_order?: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          description?: string
+          evidence?: string
+          id?: string
+          name?: string
+          r3_objective?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pillars_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pov_items: {
+        Row: {
+          category: string | null
+          client_id: string
+          content: string
+          created_at: string
+          id: string
+          quote: string | null
+          source_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          client_id: string
+          content: string
+          created_at?: string
+          id?: string
+          quote?: string | null
+          source_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          client_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          quote?: string | null
+          source_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pov_items_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pov_items_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "source_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       source_documents: {
         Row: {
           client_id: string
@@ -266,6 +399,7 @@ export type Database = {
           storage_path: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           content?: string | null
@@ -289,6 +423,51 @@ export type Database = {
             foreignKeyName: "source_documents_client_id_fkey"
             columns: ["client_id"]
             isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_cards: {
+        Row: {
+          banned_structures: NonNullable<Json>
+          client_id: string
+          created_at: string
+          edited_at: string | null
+          emoji_policy: string | null
+          generated_at: string
+          gold_set_ids: string[]
+          post_length_pref: string | null
+          sketch: string
+        }
+        ComputedFields: never
+        Insert: {
+          banned_structures?: NonNullable<Json>
+          client_id: string
+          created_at?: string
+          edited_at?: string | null
+          emoji_policy?: string | null
+          generated_at?: string
+          gold_set_ids?: string[]
+          post_length_pref?: string | null
+          sketch: string
+        }
+        Update: {
+          banned_structures?: NonNullable<Json>
+          client_id?: string
+          created_at?: string
+          edited_at?: string | null
+          emoji_policy?: string | null
+          generated_at?: string
+          gold_set_ids?: string[]
+          post_length_pref?: string | null
+          sketch?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_cards_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
             referencedRelation: "clients"
             referencedColumns: ["id"]
           },

@@ -35,9 +35,19 @@ function LoginForm() {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      // Deliberately vague: saying "no account with that email" tells an
-      // attacker which addresses are registered.
-      setError('Email or password is incorrect.')
+      // A request that never arrived and a password that was rejected are
+      // different problems, and conflating them sends someone to reset a
+      // password that was fine. Supabase reports an unreachable auth server as
+      // AuthRetryableFetchError with status 0.
+      const unreachable = error.name === 'AuthRetryableFetchError' || error.status === 0
+
+      // The credentials message stays deliberately vague: saying "no account
+      // with that email" tells an attacker which addresses are registered.
+      setError(
+        unreachable
+          ? 'Could not reach the sign-in server. Your connection or the database is blocking it — the password is not the problem.'
+          : 'Email or password is incorrect.'
+      )
       setBusy(false)
       return
     }

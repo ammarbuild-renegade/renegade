@@ -115,9 +115,24 @@ export default async function ClientOverviewPage({
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-sm">
+        <p className="mt-3 flex gap-4 text-sm">
           <Link href={`/c/${clientId}/posts`} className="text-brand hover:underline">
             Review past posts
+          </Link>
+          <Link href={`/c/${clientId}/voice-card`} className="text-brand hover:underline">
+            Voice Card
+          </Link>
+          <Link href={`/c/${clientId}/blueprint`} className="text-brand hover:underline">
+            Blueprint
+          </Link>
+          <Link href={`/c/${clientId}/vault`} className="text-brand hover:underline">
+            Knowledge Vault
+          </Link>
+          <Link href={`/c/${clientId}/pillars`} className="text-brand hover:underline">
+            Pillars
+          </Link>
+          <Link href={`/c/${clientId}/interview-brief`} className="text-brand hover:underline">
+            Interview brief
           </Link>
         </p>
 
