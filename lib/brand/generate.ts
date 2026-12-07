@@ -53,8 +53,22 @@ export async function gatherClientMaterial(clientId: string): Promise<ClientMate
       .filter((d) => d.type === t && d.content && d.content.trim())
       .map((d) => ({ id: d.id, content: d.content as string }))
 
+  // The newest questionnaire with something in it, not the first one found.
+  //
+  // A client can end up with more than one row: an empty "{}" is written when
+  // a form is submitted with nothing filled in, and `.find()` on a list
+  // ordered oldest-first would return exactly that. The prompt would then be
+  // handed "{}" as the questionnaire, which is not empty enough to fail the
+  // "no questionnaire and no past posts" guard - so generation proceeds
+  // looking grounded while reading nothing. For a cold-start client, where
+  // the questionnaire is the only real signal, that is the whole input lost
+  // silently.
+  const questionnaires = (docs ?? []).filter(
+    (d) => d.type === 'questionnaire' && d.content?.trim() && d.content.trim() !== '{}'
+  )
+
   return {
-    questionnaire: (docs ?? []).find((d) => d.type === 'questionnaire')?.content ?? null,
+    questionnaire: questionnaires.at(-1)?.content ?? null,
     pastPosts: withText('past_post'),
     referencePosts: withText('reference_post'),
   }
@@ -82,7 +96,11 @@ export async function generateFromPrompt<T>(
       // These outputs are read by a human and then edited, and they are
       // generated once per client rather than per post. Worth the depth.
       effort: 'high',
-      maxTokens: 4000,
+      // Reasoning tokens count toward this, they are not on top of it. At
+      // 4000 the interview brief - the longest output here, fourteen
+      // questions plus themes and gaps - spent the budget reasoning over
+      // thirty-three posts and returned an empty body.
+      maxTokens: 12000,
     },
     schema
   )
