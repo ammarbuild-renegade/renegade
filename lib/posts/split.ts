@@ -12,7 +12,19 @@
  * and silently mangling someone's writing is worse than asking.
  */
 
-export type SplitStrategy = 'heading' | 'label' | 'rule' | 'blank-line'
+/**
+ * One list, so a strategy cannot exist here and be missing from the server
+ * action that validates it.
+ *
+ * It was: 'label' was added to the type and not to the action's own copy of
+ * the list, so choosing it failed with "Invalid request." The parameter is
+ * typed SplitStrategy, so TypeScript saw nothing wrong - the action's list was
+ * a separate set of string literals. Anything validating a strategy derives it
+ * from here now.
+ */
+export const SPLIT_STRATEGIES = ['heading', 'label', 'rule', 'blank-line'] as const
+
+export type SplitStrategy = (typeof SPLIT_STRATEGIES)[number]
 
 export type SplitCandidate = {
   strategy: SplitStrategy
