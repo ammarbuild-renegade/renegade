@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/page-header'
 import { VoiceCardEditor } from './editor'
 
 export default async function VoiceCardPage({ params }: { params: Promise<{ clientId: string }> }) {
@@ -41,11 +42,11 @@ export default async function VoiceCardPage({ params }: { params: Promise<{ clie
 
   return (
     <div className="max-w-3xl">
-      <h1 className="font-display mb-1 text-2xl font-semibold">Voice Card</h1>
-      <p className="text-muted-foreground mb-6 text-sm">
-        How this client writes. Every post the system drafts is held against it, so it is worth
-        correcting until it reads true.
-      </p>
+      <PageHeader
+        eyebrow="Brand brain"
+        title="Voice Card"
+        description="How this client writes. Every post the system drafts is held against it, so it is worth correcting until it reads true."
+      />
 
       {/*
         Keyed on generated_at so a generate or regenerate remounts the editor.

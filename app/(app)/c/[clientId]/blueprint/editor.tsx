@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { Compass, Plus, RotateCcw, Save, Sparkles, X } from 'lucide-react'
 import { generateBlueprint, saveBlueprint } from './actions'
+import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -46,17 +48,22 @@ export function BlueprintEditor({
 
   if (!blueprint) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-10 text-center">
-        <h2 className="font-display mb-2 text-lg font-semibold">No Blueprint yet</h2>
-        <p className="text-muted-foreground mx-auto mb-5 max-w-md text-sm">
-          Built from the questionnaire, the client&rsquo;s own posts and the creators they admire.
-          It is what they stand for &mdash; the positions the content argues from.
-        </p>
-        <Button onClick={() => run(() => generateBlueprint(clientId))} disabled={pending}>
-          {pending ? 'Generating…' : 'Generate Blueprint'}
-        </Button>
-        {message && <p className="text-destructive mt-3 text-sm">{message}</p>}
-      </div>
+      <EmptyState
+        icon={Compass}
+        title="No Blueprint yet"
+        action={
+          <>
+            <Button onClick={() => run(() => generateBlueprint(clientId))} disabled={pending}>
+              <Sparkles size={16} strokeWidth={1.75} />
+              {pending ? 'Generating…' : 'Generate Blueprint'}
+            </Button>
+            {message && <p className="text-destructive mt-3 text-sm">{message}</p>}
+          </>
+        }
+      >
+        Built from the questionnaire, the client&rsquo;s own posts and the creators they admire. It
+        is what they stand for &mdash; the positions the content argues from.
+      </EmptyState>
     )
   }
 
@@ -73,12 +80,7 @@ export function BlueprintEditor({
           What they are known for, and what makes the claim credible. If a competitor could copy the
           sentence without it becoming false, it is not positioning yet.
         </p>
-        <Textarea
-          value={positioning}
-          onChange={(e) => setPositioning(e.target.value)}
-          rows={6}
-          className="text-[13px]"
-        />
+        <Textarea value={positioning} onChange={(e) => setPositioning(e.target.value)} rows={6} />
       </section>
 
       <section>
@@ -90,12 +92,7 @@ export function BlueprintEditor({
           One reader, concretely. The situation they are in, and who the client does
           <em> not</em> want to attract.
         </p>
-        <Textarea
-          value={audience}
-          onChange={(e) => setAudience(e.target.value)}
-          rows={6}
-          className="text-[13px]"
-        />
+        <Textarea value={audience} onChange={(e) => setAudience(e.target.value)} rows={6} />
       </section>
 
       <section>
@@ -117,14 +114,15 @@ export function BlueprintEditor({
                   setPov((list) => list.map((x, j) => (j === i ? e.target.value : x)))
                 }
                 rows={2}
-                className="flex-1 text-[13px]"
+                className="flex-1"
               />
               <button
                 type="button"
+                aria-label="Remove this point of view"
                 onClick={() => setPov((list) => list.filter((_, j) => j !== i))}
-                className="text-muted-foreground hover:text-destructive mt-1 text-xs"
+                className="text-muted-foreground/60 hover:text-destructive hover:bg-muted mt-1.5 shrink-0 rounded p-1 transition-colors"
               >
-                Remove
+                <X size={14} strokeWidth={2} />
               </button>
             </li>
           ))}
@@ -146,6 +144,7 @@ export function BlueprintEditor({
               setDraft('')
             }}
           >
+            <Plus size={15} strokeWidth={2} />
             Add
           </Button>
         </div>
@@ -158,6 +157,7 @@ export function BlueprintEditor({
           }
           disabled={pending}
         >
+          <Save size={16} strokeWidth={1.75} />
           {pending ? 'Saving…' : 'Save changes'}
         </Button>
 
@@ -166,6 +166,7 @@ export function BlueprintEditor({
           onClick={() => run(() => generateBlueprint(clientId))}
           disabled={pending}
         >
+          <RotateCcw size={16} strokeWidth={1.75} />
           Regenerate
         </Button>
 

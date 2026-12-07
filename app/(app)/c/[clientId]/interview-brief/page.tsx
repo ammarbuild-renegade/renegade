@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/page-header'
 import { InterviewBrief } from './brief'
 
 export default async function InterviewBriefPage({
@@ -17,11 +18,11 @@ export default async function InterviewBriefPage({
 
   return (
     <div className="max-w-3xl">
-      <h1 className="font-display mb-1 text-2xl font-semibold">Interview prep brief</h1>
-      <p className="text-muted-foreground mb-6 text-sm">
-        For the call with {client?.name ?? 'this client'}. Not saved — generated fresh from whatever
-        is current.
-      </p>
+      <PageHeader
+        eyebrow="Interview"
+        title="Interview prep brief"
+        description={`For the call with ${client?.name ?? 'this client'}. Not saved — generated fresh from whatever is current.`}
+      />
 
       <InterviewBrief clientId={clientId} clientName={client?.name ?? 'this client'} />
     </div>

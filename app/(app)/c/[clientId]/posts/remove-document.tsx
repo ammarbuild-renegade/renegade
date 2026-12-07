@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { AlertCircle, Trash2 } from 'lucide-react'
 import { deleteDocument } from './actions'
 
 /**
@@ -16,7 +17,12 @@ export function RemoveDocument({ documentId, what }: { documentId: string; what:
   const [error, setError] = useState<string | null>(null)
 
   if (error) {
-    return <span className="text-destructive text-xs">{error}</span>
+    return (
+      <span className="text-destructive inline-flex items-center gap-1.5 text-xs">
+        <AlertCircle size={13} strokeWidth={1.75} />
+        {error}
+      </span>
+    )
   }
 
   if (!armed) {
@@ -24,9 +30,10 @@ export function RemoveDocument({ documentId, what }: { documentId: string; what:
       <button
         type="button"
         onClick={() => setArmed(true)}
-        className="text-muted-foreground hover:text-destructive text-xs"
+        className="text-muted-foreground/60 hover:text-destructive hover:bg-muted inline-flex items-center gap-1.5 rounded p-1 text-xs transition-colors"
+        aria-label={`Remove ${what}`}
       >
-        Remove
+        <Trash2 size={14} strokeWidth={1.75} />
       </button>
     )
   }

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/page-header'
 import { PillarsList, type Pillar } from './pillars-list'
 
 export default async function PillarsPage({ params }: { params: Promise<{ clientId: string }> }) {
@@ -20,11 +21,11 @@ export default async function PillarsPage({ params }: { params: Promise<{ client
 
   return (
     <div className="max-w-3xl">
-      <h1 className="font-display mb-1 text-2xl font-semibold">R3 Strategy Engine</h1>
-      <p className="text-muted-foreground mb-6 text-sm">
-        Three to five subjects, each one aimed at Reach, Resonance or Revenue, and each one quoting
-        a real line that justifies it. The objective is chosen here, before anything is written.
-      </p>
+      <PageHeader
+        eyebrow="Strategy"
+        title="R3 Strategy Engine"
+        description="Three to five subjects, each one aimed at Reach, Resonance or Revenue, and each one quoting a real line that justifies it. The objective is chosen here, before anything is written."
+      />
 
       <PillarsList
         clientId={clientId}

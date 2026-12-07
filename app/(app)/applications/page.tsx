@@ -1,6 +1,10 @@
+import { ExternalLink, Inbox, RefreshCw, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/empty-state'
+import { ErrorPanel } from '@/components/error-panel'
+import { PageHeader } from '@/components/page-header'
 import { rejectApplication, rescoreApplication } from './actions'
 import { AcceptButton } from './accept-button'
 
@@ -40,36 +44,36 @@ export default async function ApplicationsPage() {
     .order('created_at', { ascending: false })
 
   if (error) {
-    return (
-      <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-6">
-        <h2 className="mb-1 font-semibold">Could not load applications</h2>
-        <p className="text-muted-foreground text-sm">{error.message}</p>
-      </div>
-    )
+    return <ErrorPanel title="Could not load applications">{error.message}</ErrorPanel>
   }
+
+  const header = (
+    <PageHeader
+      eyebrow="Intake"
+      title="Applications"
+      description="Founders who applied through the public form, highest fit score first. Accepting one creates their workspace and sends the onboarding link."
+    />
+  )
 
   if (!applications || applications.length === 0) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-12 text-center">
-        <h2 className="font-display mb-2 text-xl font-semibold">No new applications</h2>
-
-        <p className="text-muted-foreground mx-auto max-w-sm text-sm">
+      <>
+        {header}
+        <EmptyState icon={Inbox} title="No new applications">
           When a founder applies through the public form, their application lands here, sorted by
           fit score. Reviewing one is the first step of bringing a client on.
-        </p>
-      </div>
+        </EmptyState>
+      </>
     )
   }
 
   return (
     <>
-      <div className="mb-8 flex items-center justify-between">
-        <h1 className="font-display text-2xl font-semibold">Applications</h1>
-      </div>
+      {header}
 
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-4">
         {applications.map((a) => (
-          <li key={a.id} className="border-border border-t px-2 py-4">
+          <li key={a.id} className="border-border bg-card rounded-xl border p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="font-medium">{a.full_name}</div>
@@ -81,9 +85,10 @@ export default async function ApplicationsPage() {
                     href={a.linkedin_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-brand text-sm hover:underline"
+                    className="text-brand mt-0.5 inline-flex items-center gap-1 text-sm hover:underline"
                   >
                     View their LinkedIn profile
+                    <ExternalLink size={13} strokeWidth={1.75} />
                   </a>
                 ) : null}
                 <div className="text-muted-foreground text-sm">
@@ -100,9 +105,13 @@ export default async function ApplicationsPage() {
 
               <div className="shrink-0 text-right">
                 {a.fit_score != null ? (
-                  <div>
-                    <div className="font-display text-2xl font-semibold">{a.fit_score}</div>
-                    <div className="text-muted-foreground text-xs">Fit score</div>
+                  <div className="border-border bg-muted/50 rounded-lg border px-4 py-2">
+                    <div className="font-display text-2xl leading-none font-semibold">
+                      {a.fit_score}
+                    </div>
+                    <div className="text-muted-foreground mt-1.5 font-mono text-xs tracking-[0.12em] uppercase">
+                      Fit
+                    </div>
                   </div>
                 ) : a.scored_at == null ? (
                   <span className="text-muted-foreground text-sm">Not scored yet</span>
@@ -125,7 +134,7 @@ export default async function ApplicationsPage() {
               <dl className="mt-4 flex flex-col gap-3">
                 {answerEntries(a.answers).map(([key, value]) => (
                   <div key={key}>
-                    <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.12em] uppercase">
+                    <dt className="text-muted-foreground font-mono text-xs tracking-[0.12em] uppercase">
                       {labelFor(key)}
                     </dt>
                     <dd className="mt-1 text-sm whitespace-pre-wrap">{value}</dd>
@@ -138,7 +147,7 @@ export default async function ApplicationsPage() {
               </p>
             )}
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="border-border mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
               <AcceptButton id={a.id} name={a.full_name} />
 
               {/* Offered whenever there is no score, not only after a failure.
@@ -148,6 +157,7 @@ export default async function ApplicationsPage() {
               {a.fit_score == null ? (
                 <form action={rescoreApplication.bind(null, a.id)}>
                   <Button type="submit" variant="outline" size="sm">
+                    <RefreshCw size={14} strokeWidth={1.75} />
                     {a.scored_at == null ? 'Score now' : 'Retry scoring'}
                   </Button>
                 </form>
@@ -155,6 +165,7 @@ export default async function ApplicationsPage() {
 
               <form action={rejectApplication.bind(null, a.id)}>
                 <Button type="submit" variant="destructive" size="sm">
+                  <X size={14} strokeWidth={2} />
                   Reject
                 </Button>
               </form>

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/page-header'
 import { BlueprintEditor } from './editor'
 
 export default async function BlueprintPage({ params }: { params: Promise<{ clientId: string }> }) {
@@ -13,11 +14,11 @@ export default async function BlueprintPage({ params }: { params: Promise<{ clie
 
   return (
     <div className="max-w-3xl">
-      <h1 className="font-display mb-1 text-2xl font-semibold">Personal Brand Blueprint</h1>
-      <p className="text-muted-foreground mb-6 text-sm">
-        What this client stands for. The Voice Card is how they sound; this is what they are
-        arguing.
-      </p>
+      <PageHeader
+        eyebrow="Brand brain"
+        title="Personal Brand Blueprint"
+        description="What this client stands for. The Voice Card is how they sound; this is what they are arguing."
+      />
 
       {/* Keyed on generated_at for the reason given in the Voice Card page. */}
       <BlueprintEditor
