@@ -49,6 +49,11 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  // The Brand Brain rows cascade from clients, so deleting the client is
+  // enough. Done explicitly anyway, because a failed cascade would otherwise
+  // leave rows behind that the next run's assertions would count.
+  await admin.from('voice_cards').delete().eq('client_id', clientOfA)
+  await admin.from('pillars').delete().eq('client_id', clientOfA)
   await admin.from('clients').delete().eq('id', clientOfA)
   await admin.auth.admin.deleteUser(userA)
   await admin.auth.admin.deleteUser(userB)
@@ -87,6 +92,89 @@ describe('row-level security on clients', () => {
   it('shows nothing at all to a signed-out visitor', async () => {
     const anon = createClient(URL, PUBLISHABLE, { auth: { persistSession: false } })
     const { data } = await anon.from('clients').select('id')
+    expect(data).toHaveLength(0)
+  })
+})
+
+/**
+ * The Phase 3 tables.
+ *
+ * These carry the material the whole product is built on - how a client
+ * writes, what they stand for, what they will say. The clients table being
+ * isolated proves nothing about them: each has its own policies, and a policy
+ * is easy to write so that it reads correctly and restricts nothing.
+ *
+ * voice_cards is tested because it is keyed on client_id alone, and pillars
+ * because it has its own id and a client_id, which is the other shape in this
+ * schema. A policy that works for both works for the rest.
+ */
+describe('row-level security on the Brand Brain tables', () => {
+  beforeAll(async () => {
+    const { error: cardError } = await admin.from('voice_cards').insert({
+      client_id: clientOfA,
+      sketch: 'A sketch belonging to operator A.',
+      banned_structures: ['No "Not X, but Y" construction in any form'],
+      gold_set_ids: [],
+    })
+    if (cardError) throw cardError
+
+    const { error: pillarError } = await admin.from('pillars').insert({
+      client_id: clientOfA,
+      name: 'A pillar of operator A',
+      description: 'Belongs to operator A.',
+      r3_objective: 'Revenue',
+      evidence: 'A line operator A can quote.',
+    })
+    if (pillarError) throw pillarError
+  })
+
+  it('lets the owning operator read the voice card', async () => {
+    const a = await signedInAs(emailA)
+    const { data } = await a.from('voice_cards').select('sketch').eq('client_id', clientOfA)
+    expect(data).toHaveLength(1)
+  })
+
+  it('hides the voice card from another operator', async () => {
+    const b = await signedInAs(emailB)
+    const { data, error } = await b.from('voice_cards').select('sketch').eq('client_id', clientOfA)
+    expect(error).toBeNull()
+    expect(data).toHaveLength(0)
+  })
+
+  it('does not let another operator rewrite the voice card', async () => {
+    const b = await signedInAs(emailB)
+    await b.from('voice_cards').update({ sketch: 'hijacked' }).eq('client_id', clientOfA)
+
+    const { data } = await admin
+      .from('voice_cards')
+      .select('sketch')
+      .eq('client_id', clientOfA)
+      .single()
+    expect(data?.sketch).toBe('A sketch belonging to operator A.')
+  })
+
+  it('does not let another operator insert a pillar into this client', async () => {
+    const b = await signedInAs(emailB)
+
+    // An insert is the one that returns an error rather than silently matching
+    // no rows: there is no existing row to be invisible, so the WITH CHECK
+    // clause has to reject it outright.
+    const { error } = await b.from('pillars').insert({
+      client_id: clientOfA,
+      name: 'Planted by B',
+      description: 'Should never exist.',
+      r3_objective: 'Reach',
+      evidence: 'None.',
+    })
+    expect(error).not.toBeNull()
+
+    const { data } = await admin.from('pillars').select('name').eq('client_id', clientOfA)
+    expect(data).toHaveLength(1)
+  })
+
+  it('hides pillars from a signed-out visitor', async () => {
+    const anon = createClient(URL, PUBLISHABLE, { auth: { persistSession: false } })
+    const { data } = await anon.from('pillars').select('id')
     expect(data).toHaveLength(0)
   })
 })
