@@ -1,4 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/page-header'
+import { SectionCard } from '@/components/section-card'
+import { SignOutButton } from '@/components/workspace/sign-out-button'
 import { BookingUrlForm } from './booking-url-form'
 
 export default async function SettingsPage() {
@@ -14,21 +17,33 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-xl">
-      <h1 className="font-display mb-1 text-2xl font-semibold">Settings</h1>
-      <p className="text-muted-foreground mb-8 text-sm">
-        {operator?.full_name ? `${operator.full_name} · ` : ''}
-        {operator?.email}
-      </p>
+      <PageHeader
+        eyebrow="Operator"
+        title="Settings"
+        description={`${operator?.full_name ? `${operator.full_name} · ` : ''}${operator?.email ?? ''}`}
+      />
 
-      <section className="border-border rounded-lg border p-5">
-        <h2 className="font-display mb-1 text-lg font-semibold">First interview booking</h2>
-        <p className="text-muted-foreground mb-4 text-sm">
-          When a client finishes onboarding, the last screen offers them a button to book their
-          first interview. Without a link here, that screen just tells them to wait for you.
-        </p>
-
+      <SectionCard
+        title="First interview booking"
+        description="When a client finishes onboarding, the last screen offers them a button to book their first interview. Without a link here, that screen just tells them to wait for you."
+      >
         <BookingUrlForm current={operator?.booking_url ?? ''} />
-      </section>
+      </SectionCard>
+
+      {/* Also here, not only in the sidebar. The sidebar is hidden below lg,
+          so on a phone this is the only way out of a session - which the
+          two-operator isolation check in CLAUDE.md needs to be able to
+          demonstrate. */}
+      <div className="mt-4">
+        <SectionCard
+          title="Session"
+          description="Signing out clears this browser's session. Client workspaces are unaffected."
+        >
+          <div className="w-fit">
+            <SignOutButton />
+          </div>
+        </SectionCard>
+      </div>
     </div>
   )
 }

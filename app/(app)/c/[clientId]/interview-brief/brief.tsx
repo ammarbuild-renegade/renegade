@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { Check, ClipboardList, Copy, Printer, RotateCcw, Sparkles } from 'lucide-react'
 import { generateBrief, type Brief } from './actions'
+import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -44,18 +46,22 @@ export function InterviewBrief({ clientId, clientName }: { clientId: string; cli
 
   if (!brief) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-10 text-center">
-        <h2 className="font-display mb-2 text-lg font-semibold">Generate the brief</h2>
-        <p className="text-muted-foreground mx-auto mb-5 max-w-md text-sm">
-          Themes worth the time, questions to ask out loud, and the gaps the onboarding form left
-          behind. Generated fresh each time and not saved &mdash; the next interview wants a new
-          one.
-        </p>
-        <Button onClick={generate} disabled={pending}>
-          {pending ? 'Generating…' : 'Generate brief'}
-        </Button>
-        {error && <p className="text-destructive mt-3 text-sm">{error}</p>}
-      </div>
+      <EmptyState
+        icon={ClipboardList}
+        title="Generate the brief"
+        action={
+          <>
+            <Button onClick={generate} disabled={pending}>
+              <Sparkles size={16} strokeWidth={1.75} />
+              {pending ? 'Generating…' : 'Generate brief'}
+            </Button>
+            {error && <p className="text-destructive mt-3 text-sm">{error}</p>}
+          </>
+        }
+      >
+        Themes worth the time, questions to ask out loud, and the gaps the onboarding form left
+        behind. Generated fresh each time and not saved &mdash; the next interview wants a new one.
+      </EmptyState>
     )
   }
 
@@ -108,12 +114,15 @@ export function InterviewBrief({ clientId, clientName }: { clientId: string; cli
             setCopied(true)
           }}
         >
+          {copied ? <Check size={16} strokeWidth={2} /> : <Copy size={16} strokeWidth={1.75} />}
           {copied ? 'Copied' : 'Copy as text'}
         </Button>
         <Button variant="outline" onClick={() => window.print()}>
+          <Printer size={16} strokeWidth={1.75} />
           Print
         </Button>
         <Button variant="outline" onClick={generate} disabled={pending}>
+          <RotateCcw size={16} strokeWidth={1.75} />
           {pending ? 'Generating…' : 'Regenerate'}
         </Button>
         {error && <span className="text-destructive text-sm">{error}</span>}

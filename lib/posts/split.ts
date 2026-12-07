@@ -28,7 +28,18 @@ export type SplitStrategy = (typeof SPLIT_STRATEGIES)[number]
 
 export type SplitCandidate = {
   strategy: SplitStrategy
-  label: string
+  /** Names the divider, written to follow "divided by …". */
+  description: string
+  /**
+   * Whether the divider means anything on its own.
+   *
+   * A heading, a "Post 1" label or a horizontal rule is put there to separate
+   * posts. A blank line is not: LinkedIn posts are written in single-line
+   * paragraphs, so the gap inside a post looks exactly like the gap between
+   * two. Splitting on it shredded a real client's document into paragraphs,
+   * and the screen said "3 separate posts" with complete confidence.
+   */
+  confident: boolean
   posts: string[]
 }
 
@@ -75,7 +86,26 @@ function byBlankLine(text: string): string[] {
  * this range are almost always a heading that was left stranded or a strategy
  * that did not match the document at all.
  */
-const MIN_CHARS = 80
+/**
+ * Set against what the operator actually writes: 80 to 350 words per post,
+ * which is roughly 480 to 2,400 characters.
+ *
+ * 400 sits below the shortest real post with room to spare, and well above a
+ * paragraph. It was 80, and at 80 a paragraph counted as a post: a real
+ * client's document was split on blank lines into rows of 82 to 110
+ * characters - "They assume silence = rejection." on its own - each then
+ * offered to the Voice Card as writing to learn a voice from.
+ *
+ * The asymmetry is deliberate. Failing to split a document of unusually short
+ * posts is visible and recoverable - the operator sees one row and asks for
+ * the posts separately. Splitting a single post into eleven pieces is neither:
+ * it looks like success, and the Voice Card is quietly built on paragraphs.
+ *
+ * MAX_CHARS stays generous at 8000, about three times the longest post in that
+ * range, because the cost of being wrong at the top end is only a missed
+ * split.
+ */
+const MIN_CHARS = 400
 const MAX_CHARS = 8000
 
 function usable(posts: string[]): string[] {
@@ -91,10 +121,30 @@ function usable(posts: string[]): string[] {
  */
 export function splitCandidates(text: string): SplitCandidate[] {
   const candidates: SplitCandidate[] = [
-    { strategy: 'heading', label: 'Markdown headings (## …)', posts: usable(byHeading(text)) },
-    { strategy: 'label', label: 'Numbered labels (Post 1, 2., …)', posts: usable(byLabel(text)) },
-    { strategy: 'rule', label: 'Horizontal rules (---)', posts: usable(byRule(text)) },
-    { strategy: 'blank-line', label: 'Blank lines', posts: usable(byBlankLine(text)) },
+    {
+      strategy: 'heading',
+      description: 'a heading above each one',
+      confident: true,
+      posts: usable(byHeading(text)),
+    },
+    {
+      strategy: 'label',
+      description: 'a line like “Post 1” above each one',
+      confident: true,
+      posts: usable(byLabel(text)),
+    },
+    {
+      strategy: 'rule',
+      description: 'a dividing line between them',
+      confident: true,
+      posts: usable(byRule(text)),
+    },
+    {
+      strategy: 'blank-line',
+      description: 'blank lines, which a post also contains',
+      confident: false,
+      posts: usable(byBlankLine(text)),
+    },
   ]
 
   // Most posts first, but a strategy that found only one has not split

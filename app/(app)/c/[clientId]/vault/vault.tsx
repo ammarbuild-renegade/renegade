@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { Library, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { addPovItem, deletePovItem, updatePovItem } from './actions'
+import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -108,11 +110,13 @@ export function Vault({ clientId, items }: { clientId: string; items: PovItem[] 
                 )
               }
             >
+              {editing ? <Save size={16} strokeWidth={1.75} /> : <Plus size={16} strokeWidth={2} />}
               {pending ? 'Saving…' : editing ? 'Save changes' : 'Add to vault'}
             </Button>
 
             {editing && (
               <Button variant="outline" onClick={clear} disabled={pending}>
+                <X size={16} strokeWidth={2} />
                 Cancel
               </Button>
             )}
@@ -129,13 +133,11 @@ export function Vault({ clientId, items }: { clientId: string; items: PovItem[] 
         </h2>
 
         {items.length === 0 ? (
-          <div className="border-border rounded-lg border border-dashed p-10 text-center">
-            <p className="text-muted-foreground mx-auto max-w-md text-sm">
-              Nothing yet. The vault fills up after the first interview &mdash; every point the
-              client made, with the words they used. Posts are written from these, and each one
-              links back to the item it came from.
-            </p>
-          </div>
+          <EmptyState icon={Library} title="Nothing in the vault yet">
+            The vault fills up after the first interview &mdash; every point the client made, with
+            the words they used. Posts are written from these, and each one links back to the item
+            it came from.
+          </EmptyState>
         ) : (
           <ul className="flex flex-col gap-3">
             {items.map((item) => (
@@ -155,7 +157,7 @@ export function Vault({ clientId, items }: { clientId: string; items: PovItem[] 
                     )}
 
                     {item.category && (
-                      <span className="text-muted-foreground mt-3 inline-block font-mono text-[10px] tracking-[0.15em] uppercase">
+                      <span className="text-muted-foreground mt-3 inline-block font-mono text-xs tracking-[0.15em] uppercase">
                         {item.category}
                       </span>
                     )}
@@ -164,7 +166,7 @@ export function Vault({ clientId, items }: { clientId: string; items: PovItem[] 
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <button
                       type="button"
-                      className="text-muted-foreground hover:text-foreground text-xs"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded px-1.5 py-1 text-xs transition-colors"
                       onClick={() => {
                         setEditing(item.id)
                         setContent(item.content)
@@ -173,14 +175,16 @@ export function Vault({ clientId, items }: { clientId: string; items: PovItem[] 
                         window.scrollTo({ top: 0, behavior: 'smooth' })
                       }}
                     >
+                      <Pencil size={13} strokeWidth={1.75} />
                       Edit
                     </button>
                     <button
                       type="button"
-                      className="text-muted-foreground hover:text-destructive text-xs"
+                      className="text-muted-foreground hover:text-destructive hover:bg-muted inline-flex items-center gap-1.5 rounded px-1.5 py-1 text-xs transition-colors"
                       disabled={pending}
                       onClick={() => run(() => deletePovItem(clientId, item.id))}
                     >
+                      <Trash2 size={13} strokeWidth={1.75} />
                       Delete
                     </button>
                   </div>

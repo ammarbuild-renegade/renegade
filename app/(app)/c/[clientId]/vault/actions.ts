@@ -18,7 +18,11 @@ const Item = z.object({
   clientId: z.uuid(),
   content: z.string().min(1).max(2000),
   category: z.string().max(80).nullable(),
-  quote: z.string().max(2000).nullable(),
+  // 4000, because a quote is sometimes a whole post rather than a sentence
+  // from a call. The operator's own posts run 80 to 350 words - up to about
+  // 2,400 characters - and the old 2,000 cap would have rejected the longest
+  // of them with a validation message about length, on paste.
+  quote: z.string().max(4000).nullable(),
 })
 
 async function requireOperator() {

@@ -1,7 +1,12 @@
+import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { EmptyState } from '@/components/empty-state'
+import { PageHeader } from '@/components/page-header'
+import { SectionCard } from '@/components/section-card'
 import { splitCandidates } from '@/lib/posts/split'
 import { SplitControl } from './split-control'
+import { RemoveDocument } from './remove-document'
 import { DocumentUpload } from '@/components/document-upload'
 import { acceptFor } from '@/lib/intake/store-document'
 
@@ -49,11 +54,16 @@ export default async function PastPostsPage({ params }: { params: Promise<{ clie
 
   return (
     <div className="max-w-2xl">
-      <h1 className="font-display mb-1 text-2xl font-semibold">Past posts</h1>
-      <p className="text-muted-foreground mb-6 text-sm">
-        The client&rsquo;s own writing. The Voice Card picks five to eight of these as the gold set,
-        so they need to be separate posts rather than one document.
-      </p>
+      <PageHeader
+        eyebrow="Material"
+        title="Past posts"
+        description={
+          <>
+            The client&rsquo;s own writing. The Voice Card picks five to eight of these as the gold
+            set, so they need to be separate posts rather than one document.
+          </>
+        }
+      />
 
       {/*
         The operator's own way in.
@@ -64,12 +74,10 @@ export default async function PastPostsPage({ params }: { params: Promise<{ clie
         matters more than it looks: the client's own writing feeds the gold set,
         a creator they admire never may.
       */}
-      <section className="border-border mb-6 rounded-lg border p-5">
-        <h2 className="font-display mb-1 text-lg font-semibold">Add documents</h2>
-        <p className="text-muted-foreground mb-4 text-sm">
-          For anything that arrives outside onboarding. .txt, .md, .docx and .pdf, up to 4 MB each.
-        </p>
-
+      <SectionCard
+        title="Add documents"
+        description="For anything that arrives outside onboarding. .txt, .md, .docx and .pdf, up to 4 MB each."
+      >
         <DocumentUpload
           endpoint={`/api/clients/${clientId}/documents`}
           refreshAfter
@@ -88,62 +96,69 @@ export default async function PastPostsPage({ params }: { params: Promise<{ clie
             },
           ]}
         />
-      </section>
+      </SectionCard>
 
       {enriched.length === 0 ? (
-        <div className="border-border rounded-lg border border-dashed p-10 text-center">
-          <h2 className="font-display mb-2 text-lg font-semibold">No past posts yet</h2>
-          <p className="text-muted-foreground mx-auto max-w-sm text-sm">
+        <div className="mt-6">
+          <EmptyState icon={FileText} title="No past posts yet">
             They arrive when the client completes onboarding, or you can add them above. Without
             them the Voice Card can only do voice direction, not voice matching.
-          </p>
+          </EmptyState>
         </div>
       ) : (
-        <>
+        <div className="mt-6">
           {splittable.length > 0 && (
-            <section className="border-border mb-6 rounded-lg border p-5">
-              <h2 className="font-display mb-1 text-lg font-semibold">
-                {splittable.length === 1 ? 'A document' : `${splittable.length} documents`} to
-                separate
-              </h2>
-              <p className="text-muted-foreground mb-4 text-sm">
-                This looks like several posts in one file. Split it so the Voice Card can choose
-                between them.
-              </p>
-
+            <SectionCard
+              title={`${splittable.length === 1 ? 'A document' : `${splittable.length} documents`} to separate`}
+              description={
+                <>
+                  An uploaded file is stored as one document, however many posts are inside it. The
+                  Voice Card picks five to eight <em>individual</em> posts for the gold set, so it
+                  needs them as separate rows — a whole file can only be chosen entire or not at
+                  all. Splitting is one click and does not touch the original file.
+                </>
+              }
+            >
               {splittable.map((p) => (
                 <div
                   key={p.id}
                   className="border-border mt-4 border-t pt-4 first:mt-0 first:border-0 first:pt-0"
                 >
-                  <p className="text-muted-foreground mb-3 font-mono text-[11px]">
-                    {p.storage_path?.split('/').pop() ?? 'Pasted text'} · {p.text.length} characters
-                  </p>
+                  <div className="mb-3 flex items-baseline justify-between gap-3">
+                    <p className="text-muted-foreground font-mono text-xs">
+                      {p.storage_path?.split('/').pop() ?? 'Pasted text'} · {p.text.length}{' '}
+                      characters
+                    </p>
+                    <RemoveDocument documentId={p.id} what="this file" />
+                  </div>
                   <SplitControl documentId={p.id} candidates={p.candidates} />
                 </div>
               ))}
-            </section>
+            </SectionCard>
           )}
 
-          <p className="text-muted-foreground mb-3 text-sm">
+          <p className="text-muted-foreground mt-6 mb-3 font-mono text-xs tracking-[0.12em] uppercase">
             {usable} individual {usable === 1 ? 'post' : 'posts'} ready
-            {usable < 5 && usable > 0 && ' — fewer than five means no usable gold set'}
+            {usable < 5 && usable > 0 && ' — fewer than five means no gold set'}
           </p>
 
-          <ul className="flex flex-col">
+          <ul className="border-border bg-card divide-border divide-y overflow-hidden rounded-xl border">
             {enriched
               .filter((p) => (p.candidates[0]?.posts.length ?? 0) < SPLIT_THRESHOLD)
               .map((p) => (
-                <li key={p.id} className="border-border border-t py-3">
-                  <p className="line-clamp-3 text-sm whitespace-pre-wrap">
+                <li key={p.id} className="flex items-start gap-3 px-4 py-3">
+                  <p className="line-clamp-3 flex-1 text-sm whitespace-pre-wrap">
                     {p.text || (
                       <span className="text-muted-foreground italic">No readable text</span>
                     )}
                   </p>
+                  <span className="shrink-0 pt-0.5">
+                    <RemoveDocument documentId={p.id} what="this post" />
+                  </span>
                 </li>
               ))}
           </ul>
-        </>
+        </div>
       )}
     </div>
   )
