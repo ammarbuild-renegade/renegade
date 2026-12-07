@@ -55,7 +55,9 @@ export function SplitControl({
               checked={chosen === c.strategy}
               onChange={() => setChosen(c.strategy)}
             />
-            <span className="font-medium">{c.posts.length} posts</span>
+            <span className="font-medium">
+              {c.posts.length} post{c.posts.length === 1 ? '' : 's'}
+            </span>
             <span className="text-muted-foreground">{c.label}</span>
           </label>
         ))}

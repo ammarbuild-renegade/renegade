@@ -4,11 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { splitPosts, type SplitStrategy } from '@/lib/posts/split'
+import { splitPosts, SPLIT_STRATEGIES, type SplitStrategy } from '@/lib/posts/split'
 
 const Input = z.object({
   documentId: z.uuid(),
-  strategy: z.enum(['heading', 'rule', 'blank-line']),
+  // Derived, not retyped. See the note on SPLIT_STRATEGIES.
+  strategy: z.enum(SPLIT_STRATEGIES),
 })
 
 /**

@@ -5,6 +5,38 @@ in month six nobody remembers why something was decided in month one.
 
 ---
 
+## 2026-12-07 — The first real client's "past posts" were other people's
+
+Thirty-three documents were uploaded as `past_post` for the project owner's own client
+record. They were a swipe file — posts by other creators, collected or written for clients —
+not his writing. Retyped to `reference_post`, which is what they are.
+
+**How it was found is the part worth keeping.** Nothing in the test suite could catch it: the
+rows were valid, the types were consistent, and the gold-set check passed because every id in
+it really was `type: past_post`. The label was wrong, not the code. The interview brief found
+it unprompted, reporting as a gap that the material contained _"incompatible first-person
+histories, industries, follower counts, and careers, so claims and stories cannot safely be
+attributed."_ One upload claimed fifteen years in sales, another a first business at
+twenty-three and an exit in 2018.
+
+What it contaminated, all since deleted: a Voice Card whose sketch described a composite of
+strangers, a Blueprint citing their results as the client's proof, two vault items quoting
+their words as his, and two pillars grounded on those quotes. The Blueprint's figures had
+been verified as _grounded in the uploads_ — true, and worthless, because the uploads were
+not his.
+
+**Three things follow from it.**
+
+1. **Grounding checks verify attribution to a document, not that the document is the client's.**
+   Only a human can confirm the second. Ask, early, before anything is generated.
+2. **The client is now a genuine cold-start case** — zero of his own posts — so the system is
+   doing voice _direction_, not voice _matching_, and the UI says so. That path existed on
+   paper before this; it is now the live state of the only real client.
+3. **Retyping a document silently invalidates a gold set**, which is what prompted the stray-id
+   guard in the entry below.
+
+---
+
 ## 2026-12-06 — The gold set is filtered in code, not only in the prompt
 
 `prompts/voice-card.md` tells the model to return only ids it was given, and

@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { splitCandidates } from '@/lib/posts/split'
 import { SplitControl } from './split-control'
+import { DocumentUpload } from '@/components/document-upload'
+import { acceptFor } from '@/lib/intake/store-document'
 
 /**
  * The client's past posts, and the place to separate a bulk upload.
@@ -53,12 +55,47 @@ export default async function PastPostsPage({ params }: { params: Promise<{ clie
         so they need to be separate posts rather than one document.
       </p>
 
+      {/*
+        The operator's own way in.
+
+        Onboarding is a one-time form, so without this a client who sends posts
+        after the call - which is most of them - leaves the operator with a file
+        they cannot put anywhere. Both types are here because the distinction
+        matters more than it looks: the client's own writing feeds the gold set,
+        a creator they admire never may.
+      */}
+      <section className="border-border mb-6 rounded-lg border p-5">
+        <h2 className="font-display mb-1 text-lg font-semibold">Add documents</h2>
+        <p className="text-muted-foreground mb-4 text-sm">
+          For anything that arrives outside onboarding. .txt, .md, .docx and .pdf, up to 4 MB each.
+        </p>
+
+        <DocumentUpload
+          endpoint={`/api/clients/${clientId}/documents`}
+          refreshAfter
+          areas={[
+            {
+              type: 'past_post',
+              label: 'The client’s own posts',
+              body: 'Written by them. These are what the Voice Card learns the voice from, and the gold set is chosen from these only.',
+              accept: acceptFor('past_post'),
+            },
+            {
+              type: 'reference_post',
+              label: 'Posts by creators they admire',
+              body: 'Written by someone else. Used for direction, never as a style example — and never in the gold set.',
+              accept: acceptFor('reference_post'),
+            },
+          ]}
+        />
+      </section>
+
       {enriched.length === 0 ? (
         <div className="border-border rounded-lg border border-dashed p-10 text-center">
           <h2 className="font-display mb-2 text-lg font-semibold">No past posts yet</h2>
           <p className="text-muted-foreground mx-auto max-w-sm text-sm">
-            They arrive when the client completes onboarding. Without them the Voice Card can only
-            do voice direction, not voice matching.
+            They arrive when the client completes onboarding, or you can add them above. Without
+            them the Voice Card can only do voice direction, not voice matching.
           </p>
         </div>
       ) : (

@@ -25,6 +25,20 @@ export default async function VoiceCardPage({ params }: { params: Promise<{ clie
     .filter((p) => p.content?.trim())
     .map((p) => ({ id: p.id, content: p.content as string }))
 
+  // A gold set id that is no longer one of this client's past posts.
+  //
+  // generateVoiceCard filters the model's ids when the card is made, but that
+  // only holds at that moment. Retype a document afterwards - from past_post
+  // to reference_post, which is the correction you make when posts turn out
+  // not to be the client's own - and a valid gold set becomes an invalid one
+  // with nothing anywhere saying so. The ids are dropped from what the editor
+  // shows and the operator is told how many, rather than the screen quietly
+  // disagreeing with the database.
+  const ownIds = new Set(pastPosts.map((p) => p.id))
+  const savedGoldSet: string[] = card?.gold_set_ids ?? []
+  const goldSetIds = savedGoldSet.filter((id) => ownIds.has(id))
+  const strayGoldSetIds = savedGoldSet.length - goldSetIds.length
+
   return (
     <div className="max-w-3xl">
       <h1 className="font-display mb-1 text-2xl font-semibold">Voice Card</h1>
@@ -49,7 +63,7 @@ export default async function VoiceCardPage({ params }: { params: Promise<{ clie
             ? {
                 sketch: card.sketch,
                 banned_structures: (card.banned_structures as string[]) ?? [],
-                gold_set_ids: card.gold_set_ids ?? [],
+                gold_set_ids: goldSetIds,
                 generated_at: card.generated_at,
                 edited_at: card.edited_at,
               }
@@ -57,6 +71,7 @@ export default async function VoiceCardPage({ params }: { params: Promise<{ clie
         }
         pastPosts={pastPosts}
         coldStart={pastPosts.length < 5}
+        strayGoldSetIds={strayGoldSetIds}
       />
     </div>
   )

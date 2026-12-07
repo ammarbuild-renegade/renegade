@@ -69,10 +69,14 @@ export default async function ClientOverviewPage({
             No onboarding link has been issued for this client yet.
           </p>
         ) : token.used_at ? (
-          <p className="text-muted-foreground text-sm">
-            Completed on {new Date(token.used_at).toLocaleDateString()}. The link has been used and
-            will not open again.
-          </p>
+          <>
+            <p className="text-muted-foreground mb-3 text-sm">
+              Completed on {new Date(token.used_at).toLocaleDateString()}. The questionnaire cannot
+              be reopened, but this link still takes them to an upload page if they have more posts
+              or files to add — good until {new Date(token.expires_at).toLocaleDateString()}.
+            </p>
+            <CopyLink value={`${origin}/onboarding/${token.token}/add`} />
+          </>
         ) : expired ? (
           <p className="text-destructive text-sm">
             This link expired on {new Date(token.expires_at).toLocaleDateString()}. Issue a new one

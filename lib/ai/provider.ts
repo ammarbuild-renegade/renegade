@@ -73,6 +73,18 @@ export interface GenerateResult {
   model: string
   inputTokens: number
   outputTokens: number
+
+  /**
+   * The model ran out of output budget before it finished.
+   *
+   * Worth carrying because reasoning tokens count toward the output limit on
+   * both providers, so a high-effort call can spend its whole budget thinking
+   * and return an empty body. Left as a flag rather than an exception because
+   * truncated prose is still usable; truncated JSON is not, which is where
+   * generateStructured turns it into an error.
+   */
+  truncated: boolean
+  stopReason?: string
 }
 
 /**
@@ -110,6 +122,8 @@ export async function generate(provider: Provider, opts: GenerateOptions): Promi
       model,
       inputTokens: r.usage.input_tokens,
       outputTokens: r.usage.output_tokens,
+      truncated: r.stop_reason === 'max_tokens',
+      stopReason: r.stop_reason ?? undefined,
     }
   }
 
@@ -128,6 +142,8 @@ export async function generate(provider: Provider, opts: GenerateOptions): Promi
     model,
     inputTokens: r.usage?.input_tokens ?? 0,
     outputTokens: r.usage?.output_tokens ?? 0,
+    truncated: r.status === 'incomplete',
+    stopReason: r.incomplete_details?.reason ?? r.status ?? undefined,
   }
 }
 
@@ -150,7 +166,21 @@ export async function generateStructured<T>(
   try {
     parsed = JSON.parse(meta.text.trim().replace(/^```json\s*|\s*```$/g, ''))
   } catch {
-    throw new Error(`${provider} returned invalid JSON: ${meta.text.slice(0, 200)}`)
+    // Truncation gets its own message. Reported as invalid JSON it reads as a
+    // misbehaving model, and the response is often empty, so the error ends
+    // mid-sentence with nothing after the colon and says nothing useful. The
+    // fix is a bigger budget or less effort, which the message has to say.
+    if (meta.truncated) {
+      throw new Error(
+        `${provider} ran out of output budget before finishing (${meta.stopReason ?? 'truncated'}). ` +
+          `Reasoning tokens count toward the limit, so a high-effort call can spend the whole ` +
+          `budget thinking and return nothing. Raise maxTokens or lower effort.`
+      )
+    }
+
+    throw new Error(
+      `${provider} returned invalid JSON: ${meta.text.slice(0, 200) || '(empty response)'}`
+    )
   }
 
   return { data: schema.parse(parsed), meta }
