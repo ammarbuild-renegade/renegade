@@ -28,11 +28,14 @@ export function VoiceCardEditor({
   card,
   pastPosts,
   coldStart,
+  strayGoldSetIds = 0,
 }: {
   clientId: string
   card: Card
   pastPosts: PastPost[]
   coldStart: boolean
+  /** Gold set entries that are no longer this client's own posts. */
+  strayGoldSetIds?: number
 }) {
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<string | null>(null)
@@ -79,6 +82,22 @@ export function VoiceCardEditor({
 
   return (
     <div className="flex flex-col gap-6">
+      {strayGoldSetIds > 0 && (
+        <div className="border-destructive/40 bg-destructive/5 rounded-lg border p-4">
+          <p className="text-sm font-medium">
+            {strayGoldSetIds} gold set {strayGoldSetIds === 1 ? 'entry is' : 'entries are'} no
+            longer this client&rsquo;s own writing.
+          </p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {strayGoldSetIds === 1 ? 'It has' : 'They have'} been dropped from the selection below.
+            This happens when a document is retyped as a reference post &mdash; posts by a creator
+            the client admires must never sit in the gold set, because the voice score would then
+            measure the wrong person. Save to make the removal permanent, or regenerate once the
+            client&rsquo;s own posts are uploaded.
+          </p>
+        </div>
+      )}
+
       {coldStart && (
         <div className="border-border bg-muted/40 rounded-lg border p-4">
           <p className="text-sm font-medium">Voice direction, not voice matching.</p>

@@ -94,9 +94,22 @@ export async function saveVoiceCard(input: z.input<typeof Edit>) {
 
   const { clientId, ...fields } = parsed.data
 
+  // The same check generateVoiceCard makes, on the way back in. The ids here
+  // come from a form, and a document can have been retyped since the page was
+  // rendered, so neither the client nor the earlier filter can be trusted to
+  // have kept a reference post out of the gold set.
+  const { data: own } = await supabase
+    .from('source_documents')
+    .select('id')
+    .eq('client_id', clientId)
+    .eq('type', 'past_post')
+
+  const ownIds = new Set((own ?? []).map((p) => p.id))
+  const goldSetIds = fields.gold_set_ids.filter((id) => ownIds.has(id))
+
   const { error } = await supabase
     .from('voice_cards')
-    .update({ ...fields, edited_at: new Date().toISOString() })
+    .update({ ...fields, gold_set_ids: goldSetIds, edited_at: new Date().toISOString() })
     .eq('client_id', clientId)
 
   if (error) return { error: 'Could not save your changes.' }
