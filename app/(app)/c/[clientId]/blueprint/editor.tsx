@@ -5,6 +5,7 @@ import { generateBlueprint, saveBlueprint } from './actions'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
+import { formatDate } from '@/lib/format/date'
 
 type Blueprint = {
   positioning: string
@@ -172,8 +173,8 @@ export function BlueprintEditor({
 
         <span className="text-muted-foreground ml-auto text-xs">
           {blueprint.edited_at
-            ? `Edited ${new Date(blueprint.edited_at).toLocaleDateString()}`
-            : `Generated ${new Date(blueprint.generated_at).toLocaleDateString()}, not yet edited`}
+            ? `Edited ${formatDate(blueprint.edited_at)}`
+            : `Generated ${formatDate(blueprint.generated_at)}, not yet edited`}
         </span>
       </div>
 

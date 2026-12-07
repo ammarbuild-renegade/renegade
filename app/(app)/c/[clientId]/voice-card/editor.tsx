@@ -5,6 +5,7 @@ import { generateVoiceCard, saveVoiceCard } from './actions'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
+import { formatDate } from '@/lib/format/date'
 
 type PastPost = { id: string; content: string }
 
@@ -225,8 +226,8 @@ export function VoiceCardEditor({
 
         <span className="text-muted-foreground ml-auto text-xs">
           {card.edited_at
-            ? `Edited ${new Date(card.edited_at).toLocaleDateString()}`
-            : `Generated ${new Date(card.generated_at).toLocaleDateString()}, not yet edited`}
+            ? `Edited ${formatDate(card.edited_at)}`
+            : `Generated ${formatDate(card.generated_at)}, not yet edited`}
         </span>
       </div>
 

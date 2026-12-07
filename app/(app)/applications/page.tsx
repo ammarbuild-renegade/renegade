@@ -88,7 +88,7 @@ export default async function ApplicationsPage() {
                 ) : null}
                 <div className="text-muted-foreground text-sm">
                   {a.monthly_revenue_usd != null
-                    ? `$${a.monthly_revenue_usd.toLocaleString()} / month`
+                    ? `$${a.monthly_revenue_usd.toLocaleString('en-US')} / month`
                     : 'Revenue not given'}
                 </div>
                 {a.monthly_revenue_usd != null && a.monthly_revenue_usd < 5000 ? (

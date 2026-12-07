@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { CopyLink } from '@/components/copy-link'
+import { formatDate } from '@/lib/format/date'
 
 /**
  * The client overview.
@@ -71,22 +72,22 @@ export default async function ClientOverviewPage({
         ) : token.used_at ? (
           <>
             <p className="text-muted-foreground mb-3 text-sm">
-              Completed on {new Date(token.used_at).toLocaleDateString()}. The questionnaire cannot
-              be reopened, but this link still takes them to an upload page if they have more posts
-              or files to add — good until {new Date(token.expires_at).toLocaleDateString()}.
+              Completed on {formatDate(token.used_at)}. The questionnaire cannot be reopened, but
+              this link still takes them to an upload page if they have more posts or files to add —
+              good until {formatDate(token.expires_at)}.
             </p>
             <CopyLink value={`${origin}/onboarding/${token.token}/add`} />
           </>
         ) : expired ? (
           <p className="text-destructive text-sm">
-            This link expired on {new Date(token.expires_at).toLocaleDateString()}. Issue a new one
-            before asking the client to continue.
+            This link expired on {formatDate(token.expires_at)}. Issue a new one before asking the
+            client to continue.
           </p>
         ) : (
           <>
             <p className="text-muted-foreground mb-3 text-sm">
               Not started yet. Send this to the client — it works once and expires on{' '}
-              {new Date(token.expires_at).toLocaleDateString()}.
+              {formatDate(token.expires_at)}.
             </p>
             <CopyLink value={`${origin}/onboarding/${token.token}`} />
           </>
@@ -97,7 +98,7 @@ export default async function ClientOverviewPage({
         <h2 className="font-display mb-1 text-lg font-semibold">First interview</h2>
         <p className="text-muted-foreground text-sm">
           {client?.interview_booked_at
-            ? `Booked on ${new Date(client.interview_booked_at).toLocaleDateString()}.`
+            ? `Booked on ${formatDate(client.interview_booked_at)}.`
             : 'Not booked yet. The client books it from the end of the onboarding form.'}
         </p>
       </section>
