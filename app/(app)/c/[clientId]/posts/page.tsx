@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { splitCandidates } from '@/lib/posts/split'
 import { SplitControl } from './split-control'
+import { RemoveDocument } from './remove-document'
 import { DocumentUpload } from '@/components/document-upload'
 import { acceptFor } from '@/lib/intake/store-document'
 
@@ -107,8 +108,10 @@ export default async function PastPostsPage({ params }: { params: Promise<{ clie
                 separate
               </h2>
               <p className="text-muted-foreground mb-4 text-sm">
-                This looks like several posts in one file. Split it so the Voice Card can choose
-                between them.
+                An uploaded file is stored as one document, however many posts are inside it. The
+                Voice Card picks five to eight <em>individual</em> posts for the gold set, so it
+                needs them as separate rows — a whole file can only be chosen entire or not at all.
+                Splitting is one click and does not touch the original file.
               </p>
 
               {splittable.map((p) => (
@@ -116,9 +119,13 @@ export default async function PastPostsPage({ params }: { params: Promise<{ clie
                   key={p.id}
                   className="border-border mt-4 border-t pt-4 first:mt-0 first:border-0 first:pt-0"
                 >
-                  <p className="text-muted-foreground mb-3 font-mono text-[11px]">
-                    {p.storage_path?.split('/').pop() ?? 'Pasted text'} · {p.text.length} characters
-                  </p>
+                  <div className="mb-3 flex items-baseline justify-between gap-3">
+                    <p className="text-muted-foreground font-mono text-[11px]">
+                      {p.storage_path?.split('/').pop() ?? 'Pasted text'} · {p.text.length}{' '}
+                      characters
+                    </p>
+                    <RemoveDocument documentId={p.id} what="this file" />
+                  </div>
                   <SplitControl documentId={p.id} candidates={p.candidates} />
                 </div>
               ))}
@@ -134,12 +141,15 @@ export default async function PastPostsPage({ params }: { params: Promise<{ clie
             {enriched
               .filter((p) => (p.candidates[0]?.posts.length ?? 0) < SPLIT_THRESHOLD)
               .map((p) => (
-                <li key={p.id} className="border-border border-t py-3">
-                  <p className="line-clamp-3 text-sm whitespace-pre-wrap">
+                <li key={p.id} className="border-border flex items-start gap-3 border-t py-3">
+                  <p className="line-clamp-3 flex-1 text-sm whitespace-pre-wrap">
                     {p.text || (
                       <span className="text-muted-foreground italic">No readable text</span>
                     )}
                   </p>
+                  <span className="shrink-0 pt-0.5">
+                    <RemoveDocument documentId={p.id} what="this post" />
+                  </span>
                 </li>
               ))}
           </ul>

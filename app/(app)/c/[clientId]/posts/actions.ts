@@ -80,3 +80,57 @@ export async function splitDocument(documentId: string, strategy: SplitStrategy)
 
   return { ok: true, count: posts.length }
 }
+
+/**
+ * Removes one document, and its file when nothing else needs it.
+ *
+ * The file is shared, which is the part that is easy to get wrong: splitting a
+ * document gives every resulting post the original's storage_path, so deleting
+ * one of thirty-three split posts must not take the file the other
+ * thirty-two came from. The object only goes when no row references it.
+ *
+ * Deleting is through the operator's own session, so row-level security
+ * decides whether the document is theirs, and the storage policy decides the
+ * same for the file.
+ */
+export async function deleteDocument(documentId: string) {
+  const parsed = z.uuid().safeParse(documentId)
+  if (!parsed.success) return { error: 'Invalid request.' }
+
+  const supabase = await createClient()
+
+  const { data: doc } = await supabase
+    .from('source_documents')
+    .select('id, client_id, storage_path')
+    .eq('id', parsed.data)
+    .single()
+
+  if (!doc) return { error: 'Document not found.' }
+
+  const { error: deleteError } = await supabase.from('source_documents').delete().eq('id', doc.id)
+
+  if (deleteError) return { error: 'Could not remove that document.' }
+
+  if (doc.storage_path) {
+    const { count } = await supabase
+      .from('source_documents')
+      .select('id', { count: 'exact', head: true })
+      .eq('storage_path', doc.storage_path)
+
+    if (!count) {
+      // A failure here leaves an unreferenced file in the bucket and nothing
+      // else wrong, so it is not worth reporting to the operator as a failed
+      // delete - the row is gone and the app agrees it is gone.
+      const { error: fileError } = await supabase.storage
+        .from('client-files')
+        .remove([doc.storage_path])
+
+      if (fileError) console.warn('[delete] orphaned file', doc.storage_path, fileError.message)
+    }
+  }
+
+  revalidatePath(`/c/${doc.client_id}`)
+  revalidatePath(`/c/${doc.client_id}/posts`)
+
+  return { ok: true }
+}
