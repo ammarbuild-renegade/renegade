@@ -1,6 +1,11 @@
 import Link from 'next/link'
+import { AlertTriangle, ArrowRight, CalendarCheck, Link2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { CopyLink } from '@/components/copy-link'
+import { ErrorPanel } from '@/components/error-panel'
+import { PageHeader } from '@/components/page-header'
+import { SectionCard } from '@/components/section-card'
+import { StatusPill } from '@/components/status-pill'
 import { formatDate } from '@/lib/format/date'
 
 /**
@@ -11,6 +16,9 @@ import { formatDate } from '@/lib/format/date'
  * only reaches the operator's own address until a domain is verified - so
  * without somewhere to read it back, a link that failed to arrive would be
  * lost and the client could never be onboarded.
+ *
+ * It no longer carries the row of links to the other screens: the sidebar's
+ * client nav does that from every screen, not only this one.
  */
 export default async function ClientOverviewPage({
   params,
@@ -25,7 +33,11 @@ export default async function ClientOverviewPage({
   const supabase = await createClient()
 
   const [{ data: client }, { data: token }, { data: documents }] = await Promise.all([
-    supabase.from('clients').select('interview_booked_at').eq('id', clientId).single(),
+    supabase
+      .from('clients')
+      .select('name, company, status, interview_booked_at')
+      .eq('id', clientId)
+      .single(),
     supabase
       .from('onboarding_tokens')
       .select('token, expires_at, used_at')
@@ -45,109 +57,102 @@ export default async function ClientOverviewPage({
 
   return (
     <div className="max-w-2xl">
+      <PageHeader
+        eyebrow="Overview"
+        title={client?.name ?? 'Client'}
+        description={client?.company ?? undefined}
+        action={client?.status ? <StatusPill status={client.status} /> : undefined}
+      />
+
       {/* Shown once, straight after accepting, when the acceptance email was
           rejected. Resend's test sender only delivers to the account holder's
           own address until a domain is verified, so this is the normal case in
           development - and without saying so, the operator assumes the client
           received a link that nobody sent. */}
       {emailFailed && (
-        <div className="border-destructive/30 bg-destructive/5 mb-4 rounded-lg border p-4">
-          <p className="text-destructive text-sm font-medium">
-            The acceptance email could not be sent.
-          </p>
-          <p className="text-muted-foreground mt-1 text-sm">
+        <div className="mb-4">
+          <ErrorPanel title="The acceptance email could not be sent.">
             Nothing has reached the client. Copy the onboarding link below and send it to them
             yourself.
-          </p>
+          </ErrorPanel>
         </div>
       )}
 
-      <section className="border-border rounded-lg border p-5">
-        <h2 className="font-display mb-1 text-lg font-semibold">Onboarding</h2>
-
-        {!token ? (
-          <p className="text-muted-foreground text-sm">
-            No onboarding link has been issued for this client yet.
-          </p>
-        ) : token.used_at ? (
-          <>
-            <p className="text-muted-foreground mb-3 text-sm">
-              Completed on {formatDate(token.used_at)}. The questionnaire cannot be reopened, but
-              this link still takes them to an upload page if they have more posts or files to add —
-              good until {formatDate(token.expires_at)}.
+      <div className="flex flex-col gap-4">
+        <SectionCard title="Onboarding">
+          {!token ? (
+            <p className="text-muted-foreground text-sm">
+              No onboarding link has been issued for this client yet.
             </p>
-            <CopyLink value={`${origin}/onboarding/${token.token}/add`} />
-          </>
-        ) : expired ? (
-          <p className="text-destructive text-sm">
-            This link expired on {formatDate(token.expires_at)}. Issue a new one before asking the
-            client to continue.
-          </p>
-        ) : (
-          <>
-            <p className="text-muted-foreground mb-3 text-sm">
-              Not started yet. Send this to the client — it works once and expires on{' '}
-              {formatDate(token.expires_at)}.
+          ) : token.used_at ? (
+            <>
+              <p className="text-muted-foreground mb-3 text-sm">
+                Completed on {formatDate(token.used_at)}. The questionnaire cannot be reopened, but
+                this link still takes them to an upload page if they have more posts or files to add
+                — good until {formatDate(token.expires_at)}.
+              </p>
+              <CopyLink value={`${origin}/onboarding/${token.token}/add`} />
+            </>
+          ) : expired ? (
+            <p className="text-destructive flex items-start gap-2 text-sm">
+              <AlertTriangle size={15} strokeWidth={1.75} className="mt-0.5 shrink-0" />
+              This link expired on {formatDate(token.expires_at)}. Issue a new one before asking the
+              client to continue.
             </p>
-            <CopyLink value={`${origin}/onboarding/${token.token}`} />
-          </>
-        )}
-      </section>
+          ) : (
+            <>
+              <p className="text-muted-foreground mb-3 flex items-start gap-2 text-sm">
+                <Link2 size={15} strokeWidth={1.75} className="mt-0.5 shrink-0" />
+                Not started yet. Send this to the client — it works once and expires on{' '}
+                {formatDate(token.expires_at)}.
+              </p>
+              <CopyLink value={`${origin}/onboarding/${token.token}`} />
+            </>
+          )}
+        </SectionCard>
 
-      <section className="border-border mt-4 rounded-lg border p-5">
-        <h2 className="font-display mb-1 text-lg font-semibold">First interview</h2>
-        <p className="text-muted-foreground text-sm">
-          {client?.interview_booked_at
-            ? `Booked on ${formatDate(client.interview_booked_at)}.`
-            : 'Not booked yet. The client books it from the end of the onboarding form.'}
-        </p>
-      </section>
-
-      <section className="border-border mt-4 rounded-lg border p-5">
-        <h2 className="font-display mb-2 text-lg font-semibold">Material collected</h2>
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm sm:grid-cols-4">
-          {[
-            ['Questionnaire', counts.questionnaire ?? 0],
-            ['Past posts', counts.past_post ?? 0],
-            ['Reference posts', counts.reference_post ?? 0],
-            ['Brand kit', counts.brand_kit ?? 0],
-          ].map(([label, n]) => (
-            <div key={label}>
-              <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.15em] uppercase">
-                {label}
-              </dt>
-              <dd className="mt-0.5 text-base">{n}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-3 flex gap-4 text-sm">
-          <Link href={`/c/${clientId}/posts`} className="text-brand hover:underline">
-            Review past posts
-          </Link>
-          <Link href={`/c/${clientId}/voice-card`} className="text-brand hover:underline">
-            Voice Card
-          </Link>
-          <Link href={`/c/${clientId}/blueprint`} className="text-brand hover:underline">
-            Blueprint
-          </Link>
-          <Link href={`/c/${clientId}/vault`} className="text-brand hover:underline">
-            Knowledge Vault
-          </Link>
-          <Link href={`/c/${clientId}/pillars`} className="text-brand hover:underline">
-            Pillars
-          </Link>
-          <Link href={`/c/${clientId}/interview-brief`} className="text-brand hover:underline">
-            Interview brief
-          </Link>
-        </p>
-
-        {(counts.past_post ?? 0) < 5 && (
-          <p className="text-muted-foreground mt-3 text-xs">
-            Fewer than five past posts means no usable gold set — the Voice Card will be doing voice
-            direction rather than voice matching.
+        <SectionCard title="First interview">
+          <p className="text-muted-foreground flex items-start gap-2 text-sm">
+            <CalendarCheck size={15} strokeWidth={1.75} className="mt-0.5 shrink-0" />
+            {client?.interview_booked_at
+              ? `Booked on ${formatDate(client.interview_booked_at)}.`
+              : 'Not booked yet. The client books it from the end of the onboarding form.'}
           </p>
-        )}
-      </section>
+        </SectionCard>
+
+        <SectionCard title="Material collected">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ['Questionnaire', counts.questionnaire ?? 0],
+              ['Past posts', counts.past_post ?? 0],
+              ['Reference posts', counts.reference_post ?? 0],
+              ['Brand kit', counts.brand_kit ?? 0],
+            ].map(([label, n]) => (
+              <div key={label} className="border-border bg-muted/40 rounded-lg border px-3 py-2.5">
+                <dd className="font-display text-2xl leading-none font-semibold">{n}</dd>
+                <dt className="text-muted-foreground mt-1.5 font-mono text-xs tracking-[0.12em] uppercase">
+                  {label}
+                </dt>
+              </div>
+            ))}
+          </dl>
+
+          {(counts.past_post ?? 0) < 5 && (
+            <p className="border-brand-line bg-brand-soft/60 text-foreground mt-4 rounded-lg border px-3 py-2.5 text-sm">
+              Fewer than five past posts means no usable gold set — the Voice Card will be doing
+              voice direction rather than voice matching.
+            </p>
+          )}
+
+          <Link
+            href={`/c/${clientId}/posts`}
+            className="text-brand mt-4 inline-flex items-center gap-1.5 text-sm hover:underline"
+          >
+            Review the material
+            <ArrowRight size={14} strokeWidth={2} />
+          </Link>
+        </SectionCard>
+      </div>
     </div>
   )
 }

@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { Pencil, RotateCcw, Sparkles, Target, Trash2 } from 'lucide-react'
 import { deletePillar, generatePillars, reorderPillars, savePillar } from './actions'
+import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -70,26 +72,30 @@ export function PillarsList({
 
   if (pillars.length === 0) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-10 text-center">
-        <h2 className="font-display mb-2 text-lg font-semibold">No pillars yet</h2>
-        <p className="text-muted-foreground mx-auto mb-5 max-w-md text-sm">
-          Three to five subjects this client writes about, each one quoting a line from their
-          questionnaire or the vault that justifies it.
-        </p>
-        {!canGenerate && (
-          <p className="text-muted-foreground mx-auto mb-5 max-w-md text-sm italic">
-            There is nothing to ground pillars in yet. Generate the Blueprint, or add vault items
-            from the first interview, then come back.
-          </p>
-        )}
-        <Button
-          onClick={() => run(() => generatePillars(clientId))}
-          disabled={pending || !canGenerate}
-        >
-          {pending ? 'Generating…' : 'Generate pillars'}
-        </Button>
-        {message && <p className="text-destructive mt-3 text-sm">{message}</p>}
-      </div>
+      <EmptyState
+        icon={Target}
+        title="No pillars yet"
+        note={
+          !canGenerate
+            ? 'There is nothing to ground pillars in yet. Generate the Blueprint, or add vault items from the first interview, then come back.'
+            : undefined
+        }
+        action={
+          <>
+            <Button
+              onClick={() => run(() => generatePillars(clientId))}
+              disabled={pending || !canGenerate}
+            >
+              <Sparkles size={16} strokeWidth={1.75} />
+              {pending ? 'Generating…' : 'Generate pillars'}
+            </Button>
+            {message && <p className="text-destructive mt-3 text-sm">{message}</p>}
+          </>
+        }
+      >
+        Three to five subjects this client writes about, each one quoting a line from their
+        questionnaire or the vault that justifies it.
+      </EmptyState>
     )
   }
 
@@ -150,7 +156,6 @@ export function PillarsList({
                     value={draft.evidence}
                     onChange={(e) => setDraft({ ...draft, evidence: e.target.value })}
                     rows={3}
-                    className="text-[13px]"
                   />
                   <p className="text-muted-foreground mt-1 text-xs">
                     The client&rsquo;s own line. A pillar you cannot quote for should be deleted,
@@ -178,7 +183,7 @@ export function PillarsList({
                     <h3 className="font-display text-base font-semibold">{p.name}</h3>
                     <span
                       title={OBJECTIVE_HELP[p.r3_objective]}
-                      className="border-border text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] uppercase"
+                      className="border-border text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-xs tracking-[0.12em] uppercase"
                     >
                       {p.r3_objective}
                     </span>
@@ -210,21 +215,23 @@ export function PillarsList({
                   </button>
                   <button
                     type="button"
-                    className="text-muted-foreground hover:text-foreground text-xs"
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded px-1.5 py-1 text-xs transition-colors"
                     onClick={() => {
                       setEditing(p.id)
                       setDraft(p)
                       setMessage(null)
                     }}
                   >
+                    <Pencil size={13} strokeWidth={1.75} />
                     Edit
                   </button>
                   <button
                     type="button"
-                    className="text-muted-foreground hover:text-destructive text-xs"
+                    className="text-muted-foreground hover:text-destructive hover:bg-muted inline-flex items-center gap-1.5 rounded px-1.5 py-1 text-xs transition-colors"
                     disabled={pending}
                     onClick={() => run(() => deletePillar(clientId, p.id))}
                   >
+                    <Trash2 size={13} strokeWidth={1.75} />
                     Delete
                   </button>
                 </div>
@@ -240,6 +247,7 @@ export function PillarsList({
           onClick={() => run(() => generatePillars(clientId))}
           disabled={pending}
         >
+          <RotateCcw size={16} strokeWidth={1.75} />
           {pending ? 'Generating…' : 'Regenerate the whole set'}
         </Button>
         {!editing && message && <span className="text-muted-foreground text-sm">{message}</span>}

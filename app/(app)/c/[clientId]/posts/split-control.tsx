@@ -69,7 +69,7 @@ export function SplitControl({
 
       {preview && preview.posts[0] && (
         <div className="border-border bg-muted/30 rounded border p-3">
-          <p className="text-muted-foreground mb-1 font-mono text-[10px] tracking-[0.12em] uppercase">
+          <p className="text-muted-foreground mb-1 font-mono text-xs tracking-[0.12em] uppercase">
             {chosen === best.strategy ? 'First post would be' : 'First post with this divider'}
           </p>
           <p className="line-clamp-4 text-sm whitespace-pre-wrap">

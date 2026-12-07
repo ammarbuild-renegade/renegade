@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { AudioLines, Plus, RotateCcw, Save, Sparkles, X } from 'lucide-react'
 import { generateVoiceCard, saveVoiceCard } from './actions'
+import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -61,23 +63,30 @@ export function VoiceCardEditor({
 
   if (!card) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-10 text-center">
-        <h2 className="font-display mb-2 text-lg font-semibold">No Voice Card yet</h2>
-        <p className="text-muted-foreground mx-auto mb-5 max-w-md text-sm">
-          Built from the questionnaire and the client&rsquo;s own past posts. It describes how they
-          write, and every post the system drafts is held against it.
-        </p>
-        {coldStart && (
-          <p className="text-muted-foreground mx-auto mb-5 max-w-md text-sm italic">
-            This client has fewer than five of their own posts, so there is no usable gold set. What
-            you get will be voice <strong>direction</strong>, not voice matching.
-          </p>
-        )}
-        <Button onClick={() => run(() => generateVoiceCard(clientId))} disabled={pending}>
-          {pending ? 'Generating…' : 'Generate Voice Card'}
-        </Button>
-        {message && <p className="text-destructive mt-3 text-sm">{message}</p>}
-      </div>
+      <EmptyState
+        icon={AudioLines}
+        title="No Voice Card yet"
+        note={
+          coldStart ? (
+            <>
+              This client has fewer than five of their own posts, so there is no usable gold set.
+              What you get will be voice <strong>direction</strong>, not voice matching.
+            </>
+          ) : undefined
+        }
+        action={
+          <>
+            <Button onClick={() => run(() => generateVoiceCard(clientId))} disabled={pending}>
+              <Sparkles size={16} strokeWidth={1.75} />
+              {pending ? 'Generating…' : 'Generate Voice Card'}
+            </Button>
+            {message && <p className="text-destructive mt-3 text-sm">{message}</p>}
+          </>
+        }
+      >
+        Built from the questionnaire and the client&rsquo;s own past posts. It describes how they
+        write, and every post the system drafts is held against it.
+      </EmptyState>
     )
   }
 
@@ -123,7 +132,7 @@ export function VoiceCardEditor({
           value={sketch}
           onChange={(e) => setSketch(e.target.value)}
           rows={14}
-          className="font-mono text-[13px]"
+          className="font-mono"
         />
       </section>
 
@@ -137,16 +146,21 @@ export function VoiceCardEditor({
           a banned shape.
         </p>
 
-        <ul className="mb-3 flex flex-col gap-1.5">
+        {/* A bordered list rather than loose rows: these are rules, and a rule
+            that shares an edge with the next one reads as a list the operator
+            can scan. The remove control is an icon so it stops competing with
+            the rule text for the eye. */}
+        <ul className="border-border bg-card divide-border mb-3 divide-y overflow-hidden rounded-xl border">
           {banned.map((b, i) => (
-            <li key={i} className="flex items-start gap-2">
+            <li key={i} className="group/rule flex items-start gap-3 px-4 py-2.5">
               <span className="flex-1 text-sm">{b}</span>
               <button
                 type="button"
+                aria-label={`Remove: ${b}`}
                 onClick={() => setBanned((list) => list.filter((_, j) => j !== i))}
-                className="text-muted-foreground hover:text-destructive text-xs"
+                className="text-muted-foreground/50 hover:text-destructive hover:bg-muted mt-0.5 shrink-0 rounded p-1 transition-colors"
               >
-                Remove
+                <X size={14} strokeWidth={2} />
               </button>
             </li>
           ))}
@@ -168,6 +182,7 @@ export function VoiceCardEditor({
               setDraft('')
             }}
           >
+            <Plus size={15} strokeWidth={2} />
             Add
           </Button>
         </div>
@@ -183,22 +198,36 @@ export function VoiceCardEditor({
           not the best performing.
         </p>
 
-        <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto pr-1">
-          {pastPosts.map((p) => (
-            <li key={p.id}>
-              <label className="border-border hover:bg-muted/40 flex cursor-pointer gap-3 rounded border p-3">
-                <input
-                  type="checkbox"
-                  checked={gold.includes(p.id)}
-                  onChange={() => toggleGold(p.id)}
-                  className="mt-0.5"
-                />
-                <span className="line-clamp-3 flex-1 text-sm whitespace-pre-wrap">
-                  {p.content.slice(0, 260)}
-                </span>
-              </label>
-            </li>
-          ))}
+        {/* No inner scroll area. A list that scrolls inside a page that also
+            scrolls hides how many posts there are, and choosing five to eight
+            out of them is the whole task on this screen. A chosen post is
+            marked by its border, not only by the checkbox, so the selection is
+            readable at a glance. */}
+        <ul className="flex flex-col gap-2">
+          {pastPosts.map((p) => {
+            const chosen = gold.includes(p.id)
+            return (
+              <li key={p.id}>
+                <label
+                  className={
+                    chosen
+                      ? 'border-brand-line bg-brand-soft/50 flex cursor-pointer gap-3 rounded-lg border p-3'
+                      : 'border-border bg-card hover:bg-muted/40 flex cursor-pointer gap-3 rounded-lg border p-3 transition-colors'
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    checked={chosen}
+                    onChange={() => toggleGold(p.id)}
+                    className="accent-brand mt-0.5"
+                  />
+                  <span className="line-clamp-3 flex-1 text-sm whitespace-pre-wrap">
+                    {p.content.slice(0, 260)}
+                  </span>
+                </label>
+              </li>
+            )
+          })}
         </ul>
       </section>
 
@@ -211,6 +240,7 @@ export function VoiceCardEditor({
           }
           disabled={pending}
         >
+          <Save size={16} strokeWidth={1.75} />
           {pending ? 'Saving…' : 'Save changes'}
         </Button>
 
@@ -219,6 +249,7 @@ export function VoiceCardEditor({
           onClick={() => run(() => generateVoiceCard(clientId))}
           disabled={pending}
         >
+          <RotateCcw size={16} strokeWidth={1.75} />
           Regenerate
         </Button>
 

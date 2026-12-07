@@ -2,7 +2,9 @@
 
 import { useActionState } from 'react'
 import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { createClientAction } from './actions'
+import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,18 +18,21 @@ export default function NewClientPage() {
     // No padding here - the (app) layout already supplies it. Adding more
     // would set this page at a different inset from the client list.
     <main className="w-full max-w-2xl">
-      <div className="mb-8">
-        <Link href="/clients" className="text-muted-foreground text-sm hover:underline">
-          ← Back to clients
-        </Link>
+      <Link
+        href="/clients"
+        className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1.5 text-sm transition-colors"
+      >
+        <ArrowLeft size={14} strokeWidth={1.75} />
+        Back to clients
+      </Link>
 
-        <h1 className="font-display mt-4 text-2xl font-semibold">Add a client</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Add a founder whose LinkedIn presence you manage.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Add a client"
+        description="Add a founder whose LinkedIn presence you manage."
+      />
 
-      <form action={formAction} className="space-y-6">
+      <form action={formAction} className="border-border bg-card space-y-6 rounded-xl border p-5">
         <div className="space-y-2">
           <Label htmlFor="name">Client name</Label>
           <Input id="name" name="name" placeholder="e.g. Jordan Reyes" required maxLength={120} />

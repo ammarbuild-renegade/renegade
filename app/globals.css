@@ -136,6 +136,7 @@
 
 :root {
   --brand: #a82b45;
+  --page: oklch(0.985 0 0);
   --brand-soft: #fbedf0;
   --brand-line: #e9b9c4;
   --font-display: var(--font-spectral);
@@ -143,6 +144,7 @@
 
 .dark {
   --brand: #f0899e;
+  --page: oklch(0.145 0 0);
   --brand-soft: #331a22;
   --brand-line: #5c333d;
 }
@@ -152,4 +154,43 @@
   --color-brand-soft: var(--brand-soft);
   --color-brand-line: var(--brand-line);
   --font-display: var(--font-display);
+
+  /* ── One type scale ───────────────────────────────────────────────────────
+     Six steps and no others, which is what CLAUDE.md asks for and what the
+     app had drifted away from: text-sm through text-5xl were all in use
+     alongside one-off 10px, 11px, 11.5px, 13px, 15px and 15.5px values.
+
+     Redefining Tailwind's own steps rather than adding new names means
+     existing markup lands on the scale automatically, and a one-off size
+     stands out in review as the mistake it is.
+
+       micro   11  mono labels, badges, metadata
+       small   13  helper text, captions, secondary rows
+       body    15  default
+       h2      20  section headings
+       h1      24  page titles
+       display 36  the landing hero, and nothing else                      */
+  --text-xs: 0.6875rem; /* 11px */
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.8125rem; /* 13px */
+  --text-sm--line-height: 1.55;
+  --text-base: 0.9375rem; /* 15px */
+  --text-base--line-height: 1.6;
+  --text-lg: 1.25rem; /* 20px */
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.25rem; /* 20px - folded into h2 rather than a seventh step */
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5rem; /* 24px */
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.25rem; /* 36px - display */
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 2.25rem; /* 36px */
+  --text-4xl--line-height: 1.1;
+  --text-5xl: 3rem; /* 48px, landing hero only */
+  --text-5xl--line-height: 1.05;
+
+  /* The page behind the panels. Panels are --card (white), so the contrast
+     between them is what gives the app depth - borders and a half-step of
+     grey, never a drop shadow. */
+  --color-page: var(--page);
 }
