@@ -81,26 +81,40 @@ report rather than quietly diverging.
 
 ## 0.1 Who builds what
 
-Three people. The split follows what each has actually been building since Phase 1 rather than
+Four people. The split follows what each has actually been building since Phase 1 rather than
 being drawn fresh. Swap it if you want to — but swap it deliberately, because section 2 and
 section 5 are the two that everything else waits on.
 
-| Who                    | Role in the team                                                                                                                                                                                                                   | Sections      | Depends on |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------- |
-| **Ammar Ahmed** — Lead | Database, `lib/`, prompts, the AI provider layer. Owns every migration and all three prompt files, because prompt changes are the project's intellectual property and need one reviewer.                                           | 2, 4, 5, 6, 7 | nothing    |
-| **Sufiyan Jawaid**     | Route handlers and the server side of forms and uploads. Built `/apply`, the applications queue, the onboarding questionnaire and the file-upload routes in Phase 2 — transcript ingest is the same shape with a different parser. | 1, 3          | section 2  |
-| **Asad Imran**         | Front end. Built the workspace shell and the client screens. Owns every screen in this phase: the interview page, the draft comparison, the post editor.                                                                           | 8             | 3 and 6    |
+| Who                      | Role in the team                                                                                                                                                                                                                  | Sections            | Depends on |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------- |
+| **Ammar Ahmed** — Lead   | Database, `lib/`, prompts, the AI provider layer. Owns every migration and all three prompt files, because prompt changes are the project's intellectual property and need one reviewer.                                          | 2, 4.1–4.2, 5, 6, 7 | nothing    |
+| **Syed Sufiyan Jawaid**  | Route handlers and the server side of forms and uploads. Built `/apply`, the applications queue, the onboarding questionnaire and the file-upload routes in Phase 2 — the ingest route is the same shape with a different parser. | 1, 3.2              | section 2  |
+| **Muhammad Asad Khalid** | Front end. Built the workspace shell, the client screens and the onboarding flow. Owns every screen in this phase: the interview page, the draft comparison, the post editor.                                                     | 8                   | 3 and 6    |
+| **Asad Imran**           | The `.vtt` parser, the three vault filters, and the isolation test suite. All three are self-contained, all three are verifiable without a screen, and none of them waits on the model call.                                      | 3.1, 4.3, 2-T       | section 2  |
+
+> **§2-T is the isolation test suite** called for in the box at the end of section 2: operator
+> B against all four new tables, plus the `draft` vs `review` assertion for a client user. It
+> is listed as its own deliverable with an owner because in Phases 1 and 2 the tests were
+> whatever the lead had time for at the end, and the Phase 2 set ended up being written five
+> weeks late. It is also the most self-contained piece of work in the phase — it needs the
+> migration and nothing else.
 
 **Build order, and why it is not negotiable.**
 
 1. **Section 2 (Ammar)** — four tables and the retrieval function. Nothing else compiles
    without the generated types. Merge this before anyone starts.
-2. **Section 3 (Sufiyan)** and **section 4 (Ammar)** run in parallel. Section 4 needs a
-   transcript to test against, so Sufiyan should merge the ingest route first even if the
-   screen is not finished — Ammar can seed a row by hand but should not have to for long.
-3. **Section 5 (Ammar)** — retrieval. Independent of everything above; do it while waiting.
-4. **Sections 6 and 7 (Ammar)** — the writer and hooks. Need 4 and 5 merged.
-5. **Section 8 (Asad)** — the screens. Needs 3 and 6, and can be built against seeded rows
+2. **§3.1 the parser (Imran)** and **§2-T the isolation tests (Imran)** start the moment the
+   migration is merged. Neither needs anything else to exist, which is why they are first:
+   the parser is what §3.2 imports and the tests are what says the migration was right.
+3. **§3.2 the ingest route (Sufiyan)** and **§4.1–4.2 the extraction prompt (Ammar)** run in
+   parallel. Section 4 needs a transcript to test against, so Sufiyan should merge the route
+   first even if nothing renders it yet — Ammar can seed a row by hand, but not for long.
+4. **§4.3 the three vault filters (Imran)** lands on top of 4.1. Written against a fixed
+   transcript and a recorded model response, so it is testable without burning a model call
+   on every run.
+5. **Section 5 (Ammar)** — retrieval. Independent of everything above; do it while waiting.
+6. **Sections 6 and 7 (Ammar)** — the writer and hooks. Need 4 and 5 merged.
+7. **Section 8 (Khalid)** — the screens. Needs 3 and 6, and can be built against seeded rows
    before 6 lands. Agree the shape of what the server actions return _before_ starting, not
    after.
 
@@ -117,7 +131,7 @@ migrate.
 
 ## 1. What Phase 4 needs
 
-**Sufiyan.**
+**Imran.**
 
 Nothing new. `.vtt` is a line-based text format and we parse it in about forty lines; a
 dependency for that is a dependency to justify in a viva for no benefit. `.docx` and `.txt`
@@ -361,7 +375,7 @@ npx supabase db query --linked "select tablename, count(*) from pg_policies wher
 
 ## 3. Transcript ingest — feature 14
 
-**Sufiyan.**
+**§3.1 Imran · §3.2 Sufiyan.**
 
 Zoom, Meet and Teams all produce a transcript file. We accept the file. We do not transcribe
 audio, we do not integrate with a vendor in FYP-1, and the proposal names no vendor — say
@@ -369,7 +383,12 @@ audio, we do not integrate with a vendor in FYP-1, and the proposal names no ven
 
 ### 3.1 Parsing `.vtt`
 
-Create `lib/transcripts/parse.ts`.
+**Imran.** Create `lib/transcripts/parse.ts`.
+
+This is the piece with the clearest pass/fail in the phase: a file goes in, clean speech
+comes out, and a unit test over a saved `.vtt` fixture says whether it worked. Write the
+fixture first and commit it — `tests/fixtures/sample.vtt` — so the test does not depend on
+anyone's real interview.
 
 A WebVTT file looks like this:
 
@@ -420,7 +439,7 @@ unchanged. Detect the format from the extension and branch once.
 
 ### 3.2 The upload route
 
-`app/api/clients/[clientId]/transcripts/route.ts`, on the operator's own session — the same
+**Sufiyan.** `app/api/clients/[clientId]/transcripts/route.ts`, on the operator's own session — the same
 shape as the documents route, with three differences:
 
 1. It accepts `.vtt`, `.txt` and `.docx`. Not `.pdf` — nothing emits a PDF transcript, and
@@ -463,7 +482,7 @@ If the speakers are gone, stop here — section 4 cannot recover them.
 
 ## 4. Insight extraction — feature 10
 
-**Ammar.**
+**§4.1–4.2 Ammar · §4.3 Imran.**
 
 ### 4.1 Write the prompt
 
@@ -505,6 +524,11 @@ of overlap. Then de-duplicate on `quote`, because the overlap exists specificall
 insight being lost at a boundary and will therefore produce the same item twice.
 
 ### 4.3 Writing to the vault
+
+**Imran.** Record one real model response to a fixture file and write these filters against
+it. They are pure functions over a response and a transcript, so they should not cost a model
+call to test — and a filter you can only exercise by running the whole pipeline is one nobody
+runs.
 
 ```typescript
 // Three filters before anything is saved. Each one exists because of a
@@ -658,7 +682,7 @@ client may adjust the wording, and neither action should require regenerating an
 
 ## 8. The screens
 
-**Asad.** Three of them. Use `PageHeader`, `EmptyState`, `ErrorPanel`, `SectionCard` and
+**Khalid.** Three of them. Use `PageHeader`, `EmptyState`, `ErrorPanel`, `SectionCard` and
 `StatusPill` — all five exist and the type scale is fixed, so no screen in this phase should
 introduce a new size or a new panel style. Add the new routes to `ClientNav` in
 `components/workspace/client-nav.tsx`.
@@ -733,7 +757,9 @@ correctness, and 7 is the claim the whole product rests on.
 - [ ] Migration 0006 pushed, `types/database.ts` regenerated
 - [ ] All four new tables have RLS on, with the policy counts from section 2
 - [ ] Isolation tests for all four tables merged, including the `draft` vs `review` assertion
-- [ ] A real `.vtt` parses to clean text with speakers intact
+- [ ] The three vault filters have tests over a recorded model response, not a live call
+- [ ] A real `.vtt` parses to clean text with speakers intact, with a committed fixture and
+      a unit test over it
 - [ ] A failed extraction leaves `processed_at` null and a working retry on screen
 - [ ] **Every** vault item has a verbatim quote — verified by query, not by reading code
 - [ ] No vault item is attributed to the operator
