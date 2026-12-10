@@ -5,6 +5,43 @@ in month six nobody remembers why something was decided in month one.
 
 ---
 
+## 2026-12-07 — Isolation is tested on the file as well as the row
+
+`source_documents` holds a client's questionnaire answers, their own posts and, from Phase 4,
+their interview transcripts. The row points at an object in a private bucket, and the two are
+guarded by different rules: a table policy and a storage policy. Hiding the row while leaving
+the object readable is a real failure mode and would not show up in any test of the table.
+
+So `tests/rls.test.ts` asserts both, and each block opens with a test that the _owning_
+operator can still read — without it, a policy that blocked everyone would make every
+isolation assertion pass while the app was entirely broken.
+
+One test writes a deliberately malformed path with the service role. The storage policy
+casts the first path segment to `uuid`, and a cast that raises inside a policy fails the
+whole query rather than hiding one row — meaning a single bad path would break every
+operator's file listing, not just its own. The uuid regex in migration 0003 is what prevents
+that, and this is the test that would notice if it were removed as decoration.
+
+---
+
+## 2026-12-07 — Testing work that runs after the response
+
+`/api/apply` saves the application, returns, and only then scores it through `after()`. That
+ordering is the decision that keeps a provider outage from costing an applicant their
+submission, and it is invisible: a lost application looks exactly like one nobody sent.
+
+Testing it means calling `after` outside a request, which throws. The test mocks `next/server`
+to collect the callbacks and runs them itself, so "the scoring ran and threw" is observed
+rather than raced. `markScoringFailed` is left real, because the operator queue's retry button
+keys off `scored_at` — mocking it would prove the row survived without proving anyone can do
+anything about it.
+
+**Dependency avoided:** Vitest does not read `tsconfig` paths, so importing a route handler
+could not resolve its own `@/lib/...` imports. Fixed with a four-line `resolve.alias` in
+`vitest.config.ts` rather than adding `vite-tsconfig-paths`.
+
+---
+
 ## 2026-12-07 — The first real client's "past posts" were other people's
 
 Thirty-three documents were uploaded as `past_post` for the project owner's own client
