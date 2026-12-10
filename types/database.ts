@@ -343,6 +343,151 @@ export type Database = {
           },
         ]
       }
+      post_drafts: {
+        Row: {
+          chosen: boolean
+          client_id: string
+          content: string
+          created_at: string
+          id: string
+          model: string
+          post_id: string
+          provider: string
+        }
+        ComputedFields: never
+        Insert: {
+          chosen?: boolean
+          client_id: string
+          content: string
+          created_at?: string
+          id?: string
+          model: string
+          post_id: string
+          provider: string
+        }
+        Update: {
+          chosen?: boolean
+          client_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          model?: string
+          post_id?: string
+          provider?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_drafts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_drafts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_sources: {
+        Row: {
+          client_id: string
+          post_id: string
+          pov_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          post_id: string
+          pov_id: string
+        }
+        Update: {
+          client_id?: string
+          post_id?: string
+          pov_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_sources_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_sources_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_sources_pov_id_fkey"
+            columns: ["pov_id"]
+            isOneToOne: false
+            referencedRelation: "pov_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          client_id: string
+          content: string
+          created_at: string
+          edited_at: string | null
+          format: string | null
+          hook: string | null
+          id: string
+          pillar_id: string | null
+          review_token: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          content: string
+          created_at?: string
+          edited_at?: string | null
+          format?: string | null
+          hook?: string | null
+          id?: string
+          pillar_id?: string | null
+          review_token?: string | null
+          status?: string
+        }
+        Update: {
+          client_id?: string
+          content?: string
+          created_at?: string
+          edited_at?: string | null
+          format?: string | null
+          hook?: string | null
+          id?: string
+          pillar_id?: string | null
+          review_token?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pov_items: {
         Row: {
           category: string | null
@@ -352,6 +497,7 @@ export type Database = {
           id: string
           quote: string | null
           source_id: string | null
+          transcript_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -362,6 +508,7 @@ export type Database = {
           id?: string
           quote?: string | null
           source_id?: string | null
+          transcript_id?: string | null
         }
         Update: {
           category?: string | null
@@ -371,6 +518,7 @@ export type Database = {
           id?: string
           quote?: string | null
           source_id?: string | null
+          transcript_id?: string | null
         }
         Relationships: [
           {
@@ -385,6 +533,13 @@ export type Database = {
             columns: ["source_id"]
             isOneToOne: false
             referencedRelation: "source_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pov_items_transcript_id_fkey"
+            columns: ["transcript_id"]
+            isOneToOne: false
+            referencedRelation: "transcripts"
             referencedColumns: ["id"]
           },
         ]
@@ -421,6 +576,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "source_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transcripts: {
+        Row: {
+          client_id: string
+          content: string
+          created_at: string
+          filename: string
+          id: string
+          item_count: number | null
+          processed_at: string | null
+          source_format: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          content: string
+          created_at?: string
+          filename: string
+          id?: string
+          item_count?: number | null
+          processed_at?: string | null
+          source_format: string
+          storage_path: string
+        }
+        Update: {
+          client_id?: string
+          content?: string
+          created_at?: string
+          filename?: string
+          id?: string
+          item_count?: number | null
+          processed_at?: string | null
+          source_format?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transcripts_client_id_fkey"
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
@@ -478,6 +678,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      match_past_posts: {
+        Args: { p_client_id: string; p_embedding: string; p_limit?: number }
+        Returns: {
+          content: string
+          id: string
+          similarity: number
+        }[]
+      }
       operator_owns_client: {
         Args: { target_client_id: string }
         Returns: boolean
