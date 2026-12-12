@@ -5,6 +5,68 @@ in month six nobody remembers why something was decided in month one.
 
 ---
 
+## 2026-12-10 — A vault item points at a transcript, not a source document
+
+The mismatch flagged in section 4.3 of the Phase 4 guide, now decided.
+`pov_items.source_id` references `source_documents`, and a transcript is
+deliberately not one — so an insight extracted from an interview had nothing
+recording which interview it came from.
+
+Migration 0006 adds a nullable `transcript_id`, plus a check constraint
+(`pov_items_one_origin`) so a row cannot claim both origins at once.
+`post_sources` traces a post back to a vault item; this traces the vault item
+back to the conversation. Without both halves the traceability chain has a gap
+in the middle, which is exactly where it would be questioned.
+
+---
+
+## 2026-12-10 — Extraction and filtering are separate modules
+
+`lib/vault/extract.ts` calls the model. `lib/vault/filter.ts` decides what
+survives and writes it. They could reasonably be one file and are not.
+
+The filters are the part that matters — no quote, wrong speaker, quote not
+actually in the transcript — and they are pure functions over a response and a
+transcript. Keeping them in their own module means they can be tested against
+a recorded model response for nothing. Merged into the extractor, every test
+of a filter would cost a real call over a real transcript, and a filter nobody
+can afford to run is a filter that quietly stops working.
+
+`filterInsights` currently throws. That is on purpose while it is unbuilt: a
+loud failure during development is safer than a vault quietly filling with
+quotes nobody checked.
+
+---
+
+## 2026-12-10 — No past post had ever been embedded
+
+Phase 2 embeds on upload. Every past post currently in the database arrived
+before that route existed, or was retyped from `reference_post` afterwards —
+so all seven had a null vector, and `match_past_posts` would have returned
+nothing for a client who is not cold-start at all.
+
+Nothing read those vectors until the Phase 4 writer, which is why it stayed
+invisible for a month. `scripts/embed-past-posts.ts` backfills them. Worth
+running after any bulk retype.
+
+---
+
+## 2026-12-10 — The Supabase clients are not parameterised with the schema
+
+`createClient()` in `lib/supabase/server.ts` and the browser equivalent are
+built without the generated `Database` generic, so `.from()` returns loosely
+typed rows and `.rpc()` returns `any`. Every query in the app type-checks
+against nothing.
+
+Found while writing retrieval, where it showed up as an implicit-any error.
+Fixed locally with an explicit annotation naming migration 0006 as the source
+of truth. **Not fixed globally in this change** — threading the generic through
+touches every data-access file and would surface a large number of real
+mismatches at once, which belongs in its own pull request rather than hidden
+inside a feature.
+
+---
+
 ## 2026-12-07 — Isolation is tested on the file as well as the row
 
 `source_documents` holds a client's questionnaire answers, their own posts and, from Phase 4,
