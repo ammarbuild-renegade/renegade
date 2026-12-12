@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { hasLiveSupabase } from './live'
 import { createClient } from '@supabase/supabase-js'
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -36,6 +37,9 @@ async function signedInAs(email: string) {
 }
 
 beforeAll(async () => {
+  // Every suite in this file is skipped without a live database, but a
+  // file-level hook runs anyway. Nothing below works against a placeholder.
+  if (!hasLiveSupabase()) return
   userA = await makeOperator(emailA)
   userB = await makeOperator(emailB)
 
@@ -49,6 +53,9 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  // Every suite in this file is skipped without a live database, but a
+  // file-level hook runs anyway. Nothing below works against a placeholder.
+  if (!hasLiveSupabase()) return
   // The Brand Brain rows cascade from clients, so deleting the client is
   // enough. Done explicitly anyway, because a failed cascade would otherwise
   // leave rows behind that the next run's assertions would count.
@@ -59,7 +66,7 @@ afterAll(async () => {
   await admin.auth.admin.deleteUser(userB)
 })
 
-describe('row-level security on clients', () => {
+describe.skipIf(!hasLiveSupabase())('row-level security on clients', () => {
   it('lets an operator read their own client', async () => {
     const a = await signedInAs(emailA)
     const { data } = await a.from('clients').select('id').eq('id', clientOfA)
@@ -108,7 +115,7 @@ describe('row-level security on clients', () => {
  * because it has its own id and a client_id, which is the other shape in this
  * schema. A policy that works for both works for the rest.
  */
-describe('row-level security on the Brand Brain tables', () => {
+describe.skipIf(!hasLiveSupabase())('row-level security on the Brand Brain tables', () => {
   beforeAll(async () => {
     const { error: cardError } = await admin.from('voice_cards').insert({
       client_id: clientOfA,
@@ -193,7 +200,7 @@ describe('row-level security on the Brand Brain tables', () => {
  * different sets of rules, and the file is the thing a leaked path would
  * fetch.
  */
-describe('row-level security on source_documents', () => {
+describe.skipIf(!hasLiveSupabase())('row-level security on source_documents', () => {
   let documentId = ''
 
   beforeAll(async () => {
@@ -280,7 +287,7 @@ describe('row-level security on source_documents', () => {
  * policy fails the whole query rather than hiding one row: one bad path and
  * every operator's listing breaks.
  */
-describe('storage isolation on client-files', () => {
+describe.skipIf(!hasLiveSupabase())('storage isolation on client-files', () => {
   const path = () => `${clientOfA}/isolation-test.txt`
   const body = 'Operator A\u2019s client file.'
 

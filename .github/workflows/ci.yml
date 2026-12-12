@@ -70,5 +70,25 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Runs before the build for the same reason typecheck does: it finishes in
+      # seconds and says plainly what broke.
+      #
+      # 24 of the 36 tests need a live database - they create two operators and
+      # check that neither can read the other's rows, which cannot be asserted
+      # against a mock, because the thing under test is Postgres policy
+      # evaluation. Those suites skip themselves here (see tests/live.ts); the
+      # 12 that are pure functions run.
+      #
+      # The skip is declared by the test file, not by a CI-only script naming
+      # the files that are safe. That way the next pure-function test file is
+      # picked up with no workflow change, instead of silently never running.
+      #
+      # Giving CI a real database would mean a long-lived secret with admin
+      # rights to it, unavailable to fork pull requests anyway, and tests that
+      # create and delete users on a shared project. Not worth it for a project
+      # this size; the database tests run on a developer machine before a push.
+      - name: Test
+        run: npm test
+
       - name: Build
         run: npm run build
