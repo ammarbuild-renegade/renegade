@@ -5,6 +5,34 @@ in month six nobody remembers why something was decided in month one.
 
 ---
 
+## 2026-12-12 — The extraction fixture is an anonymised excerpt, and it drops nothing
+
+Section 4.3 needs one recorded model response, committed, so the three vault
+filters can be tested without a model call. The only real interviews available
+are actual client calls, and this repository is public, so the fixture is a
+1,700-word excerpt of a real call with every name, company and place replaced.
+Anonymisation costs the fixture nothing: the quote still has to be findable
+verbatim, the disfluencies survive, and the model’s habit of tidying a quote is
+unchanged. Those are the only things the filters are measured on.
+
+The measured result on that excerpt: **15 items, and all 15 survive all three
+filters.** No missing quote, no item attributed to the operator, no quote that
+cannot be found verbatim.
+
+That is a good result and the wrong fixture for half the job. It proves the
+filters produce **no false positives** on real, well-behaved output — which
+matters, because a filter that discards legitimate items is worse than no
+filter. It cannot prove the filters catch anything, because there was nothing
+to catch. The negative cases have to be hand-constructed, which costs nothing:
+an item with an empty quote, one attributed to the operator, one whose quote has
+a word changed.
+
+Worth keeping as a number for the report. On a real interview excerpt the
+extraction prompt attributed every item to the client and quoted every one of
+them verbatim, unprompted by any filter.
+
+---
+
 ## 2026-12-10 — A vault item points at a transcript, not a source document
 
 The mismatch flagged in section 4.3 of the Phase 4 guide, now decided.

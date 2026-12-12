@@ -1,0 +1,99 @@
+{
+  "_marker": "ANONYMISED-FIXTURE",
+  "_note": "One real, UNFILTERED response from the insight-extraction prompt, run against tests/fixtures/interview-cleaned.txt. Regenerate with npx tsx scripts/record-extraction-fixture.ts after a prompt change.",
+  "_recorded": "2026-12-12",
+  "_chunks": 1,
+  "_duplicatesRemoved": 0,
+  "items": [
+    {
+      "text": "Morgan used an out-of-office message for the first time on this vacation, reflecting newfound confidence in openly telling clients she is taking time off.",
+      "type": "change",
+      "quote": "I've never put an out-of-office email on, and I did it for the first time this vacation, and there was just something about, like. of course, now I have the confidence that I can share with clients, yes, I'm taking a vacation.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Taking a vacation as a consultant can mean stepping away from roughly 10 client companies rather than just one.",
+      "type": "number",
+      "quote": "the hard part is, you're taking the vacation from all of the clients, you know, so you're. now you're taking a break from one company, you're taking a break from, you know, 10 companies",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Her firm's fractional roles are deeply embedded within client companies, which can make stepping away feel more difficult.",
+      "type": "opinion",
+      "quote": "Especially for those companies for which we play this fractional role, we're very much embedded",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Morgan attributes some of her confidence in taking time off to working with clients who both respect and practice work-life balance.",
+      "type": "belief",
+      "quote": "So, I think it's probably a combination of the confidence of, having clients who respect that work-life balance, who exercise it themselves, so they, you know, they do the same thing",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Long-term client relationships become stronger when both sides share values, care about the same issues, and advocate for similar things.",
+      "type": "belief",
+      "quote": "there's a strength in the relationship when you… when you know you've kind of connected with someone, and you have the same set of values, and you, you know, care about the same things, you advocate for some of the same things, so that's been really nice.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "A Regional Mechanical Contractors Association initiative is giving her firm the opportunity to help very small contractors, including a husband-and-wife electrical business considering its first superintendent hire.",
+      "type": "story",
+      "quote": "RMCA is the, … Regional Mechanical Contractors Association, and they… helping guide some of these smaller businesses, but when I say smaller businesses, these are really, really, really small. You know, so it's… it's… it's a husband and wife, …. Electrician team, you know, they have, you know, workers who they get… that they get through the hall, but they're thinking of making a superintendent hire.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "For one of those small businesses, her firm completed a discovery session, is creating a roadmap, and will provide six months of coaching.",
+      "type": "story",
+      "quote": "So anyway, we… we have been asked to team up with one of the companies, we went and did our discovery session, now we're putting a roadmap together, and then we're gonna coach them for 6 months.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Adapting expertise developed with large and mid-market companies for a very small business can be harder than scaling that expertise up.",
+      "type": "opinion",
+      "quote": "So, the reason it's significant is, as I said, it's how is it that we take all of this expertise that we have, even from companies as large as Brightwater, and… you know, take that expertise and lean in on such a small business, because we're usually mid-market, I would love to. we can… we can flex down, you know? Yeah. I know we can flex up, but flexing down is actually even… Harder in some ways.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "For a growing client, her firm is assessing both marketing and HR so those functions can be elevated to match the business's current position and direction.",
+      "type": "story",
+      "quote": "And, you know, it's very… it's very similar to the work that we've done, but we're assessing the marketing function, and we're assessing the HR function, because they're growing and scaling as a company, and they want to make sure that the functions are probably, I think they want to… they want to elevate them to meet where the business is and where it's moving to.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Her firm gained about five new clients in the preceding 60 days.",
+      "type": "number",
+      "quote": "Yeah, I mean, we've actually had about 5 new clients. Jump up in the last 60 days. Yeah, which is great.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Morgan considers industry-focused commentary relevant because the field has become a specialty for her firm and still accounts for the bulk of its work.",
+      "type": "opinion",
+      "quote": "I would say yes to the industry, just because at this point, it's such a specialty of ours, and you know, as you know, we have some that are out of industry, but the bulk of our work is still within industry, so I think that is completely relevant.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Morgan strongly believes people need to work in the office. She values flexibility and does not expect a return to rigid attendance, but believes too much is lost when people are absent.",
+      "type": "opinion",
+      "quote": "I am a real… believer that… like… People need to be in the office. Yeah. I don't think we'll ever get back to, sort of, the no flexibility around it, and I… and I think it's actually wonderful, like, but. there's just so much missing if people aren't in the office.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Rather than prescribing a fixed number of office days, Morgan's simple standard is that people should spend more time in the office than at home.",
+      "type": "opinion",
+      "quote": "they all think about it in terms of time, or days, or, you know, and I… I am like, I think they should be in the office more than at home. Like, I simplify it.",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Morgan believes COVID-era professional cohorts are less advanced because they missed informal mentorship, on-the-job training, and spontaneous opportunities to work through problems together in person.",
+      "type": "opinion",
+      "quote": "I think the amount of informal mentorship and on-the-job training that happens in person is critical, and I think now that we're, you know, a few years out of COVID, and I'm reading, and I'm getting statistics, like, and people refer to the COVID classes, because they're just… they're not as far along, professionally. people who did not experience that, and I truly believe it's because there wasn't that opportunity to grab someone to, you know, hop into an office, go up on a whiteboard, I just… I really think they missed out on that",
+      "speaker": "Morgan Reyes"
+    },
+    {
+      "text": "Younger professionals need in-person, real-time interaction not only to learn their areas of expertise but also to learn how to operate successfully as professionals.",
+      "type": "belief",
+      "quote": "especially these younger professionals who, not only do they need to, you know, learn their areas of expertise, but How to be a successful professional if they are not In the office, and, you know. dealing with people, and real time.",
+      "speaker": "Morgan Reyes"
+    }
+  ]
+}

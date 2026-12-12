@@ -57,3 +57,8 @@ scripts/spike-*.ts
 transcripts/
 fixtures/private/
 tests/fixtures/private/
+
+# The one sanctioned exception: reviewed, anonymised fixtures. Still has to
+# carry the ANONYMISED-FIXTURE marker to clear the pre-commit check, so this
+# negation widens the glob but not the guard.
+!tests/fixtures/interview.vtt
