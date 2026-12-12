@@ -134,12 +134,16 @@ export function splitIntoChunks(transcript: string): string[] {
  * the same reason the verbatim check in 4.3 normalises them - a quote
  * re-wrapped across a line break is the same quote.
  */
+export function normalizeForComparison(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase()
+}
+
 export function dedupe(items: InsightItem[]): InsightItem[] {
   const seen = new Set<string>()
   const out: InsightItem[] = []
 
   for (const item of items) {
-    const key = item.quote.replace(/\s+/g, ' ').trim().toLowerCase()
+    const key = normalizeForComparison(item.quote)
     if (seen.has(key)) continue
     seen.add(key)
     out.push(item)

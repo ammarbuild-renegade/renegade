@@ -1,14 +1,10 @@
-import type { InsightItem } from './extract'
+import { normalizeForComparison, type InsightItem } from './extract'
 
 /**
- * Section 4.3 — NOT YET BUILT. Owner: Asad Imran.
+ * Section 4.3 — pure filters between extraction and writing to the vault.
  *
- * This is the seam between extraction (4.1–4.2, done) and the vault. It is a
- * stub on purpose: the signature is fixed so the ingest route in 3.2 can be
- * written against it, and the body throws so that nothing can accidentally
- * save unfiltered model output in the meantime. A loud failure during
- * development is the safe one here — the unsafe one is a vault quietly full
- * of quotes nobody checked.
+ * This is the seam between extraction (4.1–4.2) and the vault. Keeping it
+ * pure lets the filters be tested against a fixed response without a model call.
  *
  * Three filters, in this order, each for a specific failure:
  *
@@ -54,9 +50,35 @@ export function filterInsights(input: FilterInput): {
   items: InsightItem[]
   counts: FilterCounts
 } {
-  throw new Error(
-    `filterInsights is not implemented yet (Phase 4 section 4.3). ` +
-      `${input.items.length} items were extracted and none can be saved until ` +
-      `the three filters exist.`
-  )
+  const transcript = normalizeForComparison(input.transcript)
+  const clientSpeaker = normalizeForComparison(input.clientSpeaker)
+  const counts: FilterCounts = {
+    kept: 0,
+    noQuote: 0,
+    wrongSpeaker: 0,
+    notVerbatim: 0,
+  }
+  const items: InsightItem[] = []
+
+  for (const item of input.items) {
+    if (typeof item.quote !== 'string' || item.quote.trim().length === 0) {
+      counts.noQuote += 1
+      continue
+    }
+
+    if (normalizeForComparison(item.speaker) !== clientSpeaker) {
+      counts.wrongSpeaker += 1
+      continue
+    }
+
+    if (!transcript.includes(normalizeForComparison(item.quote))) {
+      counts.notVerbatim += 1
+      continue
+    }
+
+    items.push(item)
+  }
+
+  counts.kept = items.length
+  return { items, counts }
 }
