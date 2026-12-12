@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
+import { hasLiveSupabase } from './live'
 import { createClient } from '@supabase/supabase-js'
 
 /**
@@ -69,6 +70,9 @@ const PAST = new Date(Date.now() - 60_000).toISOString()
 const FUTURE = new Date(Date.now() + 60 * 60_000).toISOString()
 
 beforeAll(async () => {
+  // Every suite in this file is skipped without a live database, but a
+  // file-level hook runs anyway. Nothing below works against a placeholder.
+  if (!hasLiveSupabase()) return
   // A client needs an owning operator - the tokens have to hang off a real
   // row, because checkToken returns the client_id and the test asserts it.
   const { data: user, error: userError } = await admin.auth.admin.createUser({
@@ -107,6 +111,9 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  // Every suite in this file is skipped without a live database, but a
+  // file-level hook runs anyway. Nothing below works against a placeholder.
+  if (!hasLiveSupabase()) return
   if (applicationId) await admin.from('applications').delete().eq('id', applicationId)
   // The tokens cascade from the client, but deleting them explicitly means a
   // failed cascade shows up here rather than as a mystery in the next run.
@@ -115,7 +122,7 @@ afterAll(async () => {
   if (operatorId) await admin.auth.admin.deleteUser(operatorId)
 })
 
-describe('the public application endpoint', () => {
+describe.skipIf(!hasLiveSupabase())('the public application endpoint', () => {
   it('saves the application even when scoring throws', async () => {
     const response = await POST(
       new Request('http://localhost/api/apply', {
@@ -159,7 +166,7 @@ describe('the public application endpoint', () => {
   })
 })
 
-describe('onboarding tokens', () => {
+describe.skipIf(!hasLiveSupabase())('onboarding tokens', () => {
   it('refuses an expired token', async () => {
     const result = await checkToken(expiredToken)
     expect(result).toEqual({ ok: false, reason: 'expired' })
