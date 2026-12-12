@@ -44,3 +44,21 @@ next-env.d.ts
 # Phase 0 spikes - throwaway, and spike-generate carries real client data.
 # Anything committed stays in git history forever, even after deletion.
 scripts/spike-*.ts
+
+# Interview transcripts and anything derived from them.
+#
+# Same reasoning as the spike files above, and it matters more: this repo is
+# PUBLIC. A real interview is a named person's verbatim conversation, and a
+# commit cannot be taken back - force-pushing leaves the old commit reachable
+# on GitHub. Keep transcripts local; commit only an anonymised excerpt, and
+# only through the check in scripts/check-no-transcripts.mjs.
+*.vtt
+*.transcript.*
+transcripts/
+fixtures/private/
+tests/fixtures/private/
+
+# The one sanctioned exception: reviewed, anonymised fixtures. Still has to
+# carry the ANONYMISED-FIXTURE marker to clear the pre-commit check, so this
+# negation widens the glob but not the guard.
+!tests/fixtures/interview.vtt

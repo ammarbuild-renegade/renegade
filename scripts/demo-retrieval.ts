@@ -21,6 +21,10 @@ config({ path: '.env.local' })
 
 const topic = process.argv.slice(2).join(' ') || 'how I price my retainers'
 
+/** Which client to demonstrate with. Taken from CLIENT_NAME so a real client's
+ *  name is not hardcoded in a public repository. */
+const CLIENT = process.env.CLIENT_NAME ?? ''
+
 const bar = (score: number, width = 28) =>
   '█'.repeat(Math.max(1, Math.round(score * width))).padEnd(width, '·')
 
@@ -30,13 +34,19 @@ const snippet = (s: string, n = 64) =>
 async function main() {
   const supabase = createAdminClient()
 
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id, name')
-    .eq('name', 'Ammar Ahmed')
-    .single()
+  // Named by CLIENT_NAME, or the client with the largest gold set if unset.
+  // Either way the name is not written into a public file.
+  const query = supabase.from('clients').select('id, name').order('created_at')
+  const { data: clients } = CLIENT ? await query.eq('name', CLIENT) : await query
 
-  if (!client) throw new Error('No client found to demonstrate with.')
+  const client = clients?.[0]
+  if (!client) {
+    throw new Error(
+      CLIENT
+        ? `No client named "${CLIENT}". Set CLIENT_NAME to one that exists, or leave it unset.`
+        : 'No clients in this database to demonstrate with.'
+    )
+  }
 
   const { data: card } = await supabase
     .from('voice_cards')
