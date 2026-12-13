@@ -22,6 +22,15 @@ type Pillar = {
   description: string
 }
 
+type Draft = {
+  id: string
+  title: string
+  pillar: string
+  status: string
+  date: string
+  excerpt: string
+}
+
 const pillars: Pillar[] = [
   {
     name: 'Founder Lessons',
@@ -40,8 +49,9 @@ const pillars: Pillar[] = [
   },
 ]
 
-const initialDrafts = [
+const initialDrafts: Draft[] = [
   {
+    id: 'sample-post-1',
     title: 'The lesson nobody tells you about building a business',
     pillar: 'Founder Lessons',
     status: 'Draft',
@@ -50,6 +60,7 @@ const initialDrafts = [
       'Building a business teaches you things that no textbook can prepare you for. Some of the most valuable lessons come from the decisions you make when things do not go according to plan...',
   },
   {
+    id: 'sample-post-2',
     title: 'Why understanding your customer matters more than ever',
     pillar: 'Industry Insights',
     status: 'In Review',
@@ -78,6 +89,7 @@ export default function ContentStudioPage({ params }: { params: Promise<{ client
 
     setDrafts((current) => [
       {
+        id: `local-${Date.now()}`,
         title: contentAngle.trim() || 'New content idea',
         pillar: selectedPillar,
         status: 'Draft',
@@ -312,7 +324,7 @@ export default function ContentStudioPage({ params }: { params: Promise<{ client
         <div className="space-y-3">
           {drafts.map((draft, index) => (
             <div
-              key={`${draft.title}-${index}`}
+              key={`${draft.id}-${index}`}
               className="rounded-xl border border-[#E8E4E0] bg-white p-5"
             >
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -356,6 +368,23 @@ export default function ContentStudioPage({ params }: { params: Promise<{ client
                   Use as starting point
                   <ArrowUpRight size={14} />
                 </button>
+              </div>
+
+              {/* Draft navigation */}
+              <div className="mt-4 flex flex-wrap gap-3 border-t border-[#F0ECE9] pt-4">
+                <Link
+                  href={`/c/${clientId}/posts/${draft.id}`}
+                  className="rounded-lg border border-[#E8E4E0] px-4 py-2 text-xs font-medium text-[#252326] transition hover:border-[#A82B45]"
+                >
+                  Compare Drafts
+                </Link>
+
+                <Link
+                  href={`/c/${clientId}/posts/${draft.id}/edit`}
+                  className="rounded-lg bg-[#A82B45] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#8F2038]"
+                >
+                  Edit Draft
+                </Link>
               </div>
             </div>
           ))}
