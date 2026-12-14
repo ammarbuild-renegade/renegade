@@ -58,6 +58,14 @@ transcripts/
 fixtures/private/
 tests/fixtures/private/
 
+# Keep source folders named "transcripts" trackable without unignoring data.
+!lib/transcripts/
+lib/transcripts/*
+!lib/transcripts/*.ts
+!tests/transcripts/
+tests/transcripts/*
+!tests/transcripts/*.ts
+
 # The one sanctioned exception: reviewed, anonymised fixtures. Still has to
 # carry the ANONYMISED-FIXTURE marker to clear the pre-commit check, so this
 # negation widens the glob but not the guard.
