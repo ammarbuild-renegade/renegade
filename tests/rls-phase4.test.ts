@@ -293,26 +293,36 @@ describe.skipIf(!hasLiveSupabase())('Phase 4 table isolation between operators',
       expect(data).toHaveLength(0)
     })
 
+    // Each of the three below reads the owning client's rows before and after
+    // operator B acts, and asserts the count did not move. Counting rather than
+    // fetching the one known id is what catches a row planted under a fresh id.
+    // Comparing against a baseline rather than a literal is what keeps it
+    // correct as fixtures change - client A already holds two posts, because
+    // the client-visibility suite needs one draft and one in review.
+
     it(`prevents another operator from inserting into ${table.name}`, async () => {
+      const { data: rowsBefore } = await table.readAsAdmin()
       expect(await table.insertAsB()).not.toBeNull()
-      const { data } = await table.readAsAdmin()
-      expect(data).toHaveLength(1)
+      const { data: rowsAfter } = await table.readAsAdmin()
+      expect(rowsAfter).toHaveLength(rowsBefore?.length ?? 0)
     })
 
     it(`prevents another operator from updating ${table.name}`, async () => {
+      const { data: rowsBefore } = await table.readAsAdmin()
       const { data, error } = await table.updateAsB()
       expect(error).toBeNull()
       expect(data).toHaveLength(0)
-      const { data: original } = await table.readAsAdmin()
-      expect(original).toHaveLength(1)
+      const { data: rowsAfter } = await table.readAsAdmin()
+      expect(rowsAfter).toHaveLength(rowsBefore?.length ?? 0)
     })
 
     it(`prevents another operator from deleting from ${table.name}`, async () => {
+      const { data: rowsBefore } = await table.readAsAdmin()
       const { data, error } = await table.deleteAsB()
       expect(error).toBeNull()
       expect(data).toHaveLength(0)
-      const { data: original } = await table.readAsAdmin()
-      expect(original).toHaveLength(1)
+      const { data: rowsAfter } = await table.readAsAdmin()
+      expect(rowsAfter).toHaveLength(rowsBefore?.length ?? 0)
     })
   }
 })
