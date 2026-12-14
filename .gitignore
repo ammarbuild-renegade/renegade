@@ -54,7 +54,7 @@ scripts/spike-*.ts
 # only through the check in scripts/check-no-transcripts.mjs.
 *.vtt
 *.transcript.*
-transcripts/
+/transcripts/
 fixtures/private/
 tests/fixtures/private/
 
