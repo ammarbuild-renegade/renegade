@@ -8,9 +8,9 @@ const expectedParse = readFileSync(
   'utf8'
 )
   .split(/\r?\n/)
-  .slice(6)
+  .filter((line) => !line.startsWith('#'))
   .join('\n')
-  .trimEnd()
+  .trim()
 
 describe('parseVtt', () => {
   it('matches the expected clean text for the anonymized 59-cue interview', () => {
@@ -31,6 +31,18 @@ describe('parseVtt', () => {
       '<v Client>The literal --> marker is part of this sentence.\n'
 
     expect(parseVtt(raw)).toBe('Client: The literal --> marker is part of this sentence.')
+  })
+
+  it('accepts spaces and tabs around the timestamp separator', () => {
+    const raw = 'WEBVTT\n\n00:00:01.000\t-->\t00:00:02.000\n<v Client>Hello there.\n'
+
+    expect(parseVtt(raw)).toBe('Client: Hello there.')
+  })
+
+  it('recognizes a speaker label with no space after the colon', () => {
+    const raw = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nMorgan Reyes:Hello there.\n'
+
+    expect(parseVtt(raw)).toBe('Morgan Reyes: Hello there.')
   })
 
   it('returns an empty string when there are no timed cues', () => {

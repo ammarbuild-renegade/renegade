@@ -8,7 +8,7 @@ const transcript = readFileSync(
   'utf8'
 )
   .split(/\r?\n/)
-  .slice(6)
+  .filter((line) => !line.startsWith('#'))
   .join('\n')
 const response = JSON.parse(
   readFileSync(new URL('../fixtures/extraction-response.json', import.meta.url), 'utf8')
@@ -34,6 +34,12 @@ describe('filterInsights', () => {
     const negativeCases = [
       { ...valid, quote: ' \n  ' } as InsightItem,
       { ...valid, speaker: 'Dana Whitfield' },
+      {
+        ...valid,
+        speaker: clientSpeaker,
+        quote:
+          'seeking companies that share the same values as you, like, the hidden purpose in seeking',
+      },
       { ...valid, quote: valid.quote.replace(firstWord, `${firstWord}-changed`) },
     ]
     const result = filterInsights({
@@ -43,6 +49,6 @@ describe('filterInsights', () => {
     })
 
     expect(result.items).toEqual(response.items)
-    expect(result.counts).toEqual({ kept: 15, noQuote: 1, wrongSpeaker: 1, notVerbatim: 1 })
+    expect(result.counts).toEqual({ kept: 15, noQuote: 1, wrongSpeaker: 1, notVerbatim: 2 })
   })
 })

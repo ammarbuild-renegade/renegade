@@ -50,8 +50,12 @@ export function filterInsights(input: FilterInput): {
   items: InsightItem[]
   counts: FilterCounts
 } {
-  const transcript = normalizeForComparison(input.transcript)
   const clientSpeaker = normalizeForComparison(input.clientSpeaker)
+  const clientTurns = input.transcript
+    .split(/\r?\n(?:[ \t]*\r?\n)+/)
+    .filter((turn) => normalizeForComparison(turn).startsWith(clientSpeaker + ':'))
+    .map(normalizeForComparison)
+    .join('\n')
   const counts: FilterCounts = {
     kept: 0,
     noQuote: 0,
@@ -71,7 +75,7 @@ export function filterInsights(input: FilterInput): {
       continue
     }
 
-    if (!transcript.includes(normalizeForComparison(item.quote))) {
+    if (!clientTurns.includes(normalizeForComparison(item.quote))) {
       counts.notVerbatim += 1
       continue
     }

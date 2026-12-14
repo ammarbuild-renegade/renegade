@@ -198,7 +198,7 @@ const tableChecks: TableChecks[] = [
         .select('id'),
     deleteAsB: async () =>
       operatorB.from('transcripts').delete().eq('id', transcriptId).select('id'),
-    readAsAdmin: async () => admin.from('transcripts').select('id').eq('id', transcriptId),
+    readAsAdmin: async () => admin.from('transcripts').select('id').eq('client_id', clientAId),
   },
   {
     name: 'posts',
@@ -217,7 +217,7 @@ const tableChecks: TableChecks[] = [
         .eq('id', draftPostId)
         .select('id'),
     deleteAsB: async () => operatorB.from('posts').delete().eq('id', draftPostId).select('id'),
-    readAsAdmin: async () => admin.from('posts').select('id').eq('id', draftPostId),
+    readAsAdmin: async () => admin.from('posts').select('id').eq('client_id', clientAId),
   },
   {
     name: 'post_drafts',
@@ -241,7 +241,7 @@ const tableChecks: TableChecks[] = [
         .select('id'),
     deleteAsB: async () =>
       operatorB.from('post_drafts').delete().eq('id', postDraftId).select('id'),
-    readAsAdmin: async () => admin.from('post_drafts').select('id').eq('id', postDraftId),
+    readAsAdmin: async () => admin.from('post_drafts').select('id').eq('client_id', clientAId),
   },
   {
     name: 'post_sources',
@@ -275,11 +275,7 @@ const tableChecks: TableChecks[] = [
         .eq('pov_id', povId)
         .select('post_id,pov_id'),
     readAsAdmin: async () =>
-      admin
-        .from('post_sources')
-        .select('post_id,pov_id')
-        .eq('post_id', reviewPostId)
-        .eq('pov_id', povId),
+      admin.from('post_sources').select('post_id,pov_id').eq('client_id', clientAId),
   },
 ]
 

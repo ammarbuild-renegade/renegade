@@ -9,7 +9,9 @@ export function parseVtt(raw: string): string {
     .split('\n')
   const cues: Array<{ speaker: string | null; text: string }> = []
   const isTimestampLine = (line: string) =>
-    /^\s*(?:\d{2,}:)?\d{2}:\d{2}\.\d{3} --> (?:\d{2,}:)?\d{2}:\d{2}\.\d{3}(?:\s|$)/.test(line)
+    /^\s*(?:\d{2,}:)?\d{2}:\d{2}\.\d{3}[ \t]+-->[ \t]+(?:\d{2,}:)?\d{2}:\d{2}\.\d{3}(?:\s|$)/.test(
+      line
+    )
 
   for (let index = 0; index < lines.length; index += 1) {
     if (!isTimestampLine(lines[index])) continue
@@ -32,7 +34,7 @@ export function parseVtt(raw: string): string {
       speaker = voiceTag[1].trim()
       cueLines[0] = firstLine.slice(voiceTag[0].length)
     } else {
-      const speakerPrefix = firstLine.match(/^([A-Z][^:\r\n]{0,79}):\s+/)
+      const speakerPrefix = firstLine.match(/^([A-Z][^:\r\n]{0,79}):\s*/)
       if (speakerPrefix) {
         speaker = speakerPrefix[1].trim()
         cueLines[0] = firstLine.slice(speakerPrefix[0].length)
