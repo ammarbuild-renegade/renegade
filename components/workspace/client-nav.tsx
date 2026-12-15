@@ -9,11 +9,12 @@ import {
   FileText,
   LayoutGrid,
   Library,
+  Mic,
   Target,
 } from 'lucide-react'
 
 /**
- * The seven screens inside one client's workspace.
+ * The eight screens inside one client's workspace.
  *
  * Until now the only way between them was a row of underlined links at the
  * bottom of the overview page, which meant every move between the Voice Card
@@ -26,7 +27,7 @@ import {
  * pathname, because the route already names the segment and a parsed path
  * breaks the day a route gains a prefix.
  *
- * The `bar` variant is the same seven links laid out horizontally, for the
+ * The `bar` variant is the same eight links laid out horizontally, for the
  * mobile header where the sidebar is hidden. Without it a phone can open a
  * client and then reach none of their screens.
  */
@@ -38,6 +39,7 @@ const SECTIONS = [
   { segment: 'vault', label: 'Knowledge Vault', icon: Library },
   { segment: 'pillars', label: 'Pillars', icon: Target },
   { segment: 'interview-brief', label: 'Interview brief', icon: ClipboardList },
+  { segment: 'interview', label: 'Interview', icon: Mic },
 ] as const
 
 export function ClientNav({ variant = 'sidebar' }: { variant?: 'sidebar' | 'bar' }) {
