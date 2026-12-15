@@ -24,6 +24,26 @@ const TRANSCRIPT_EXTENSIONS = ['.vtt', '.txt', '.docx']
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
+/**
+ * The distinct speaker labels in a parsed transcript, in the order they first
+ * speak.
+ *
+ * The filters in 4.3 scope the verbatim check to turns belonging to one
+ * speaker, so the label they are given has to be a label that is actually in
+ * the file. Deriving the list here means a mismatch can be reported with the
+ * real options in it, rather than discovered as an empty vault.
+ */
+export function speakerLabelsIn(content: string): string[] {
+  const labels = new Set<string>()
+
+  for (const turn of content.split(/\n{2,}/)) {
+    const match = turn.match(/^([^:\r\n]{1,80}):\s/)
+    if (match) labels.add(match[1].trim())
+  }
+
+  return [...labels]
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ clientId: string }> }
@@ -38,8 +58,21 @@ export async function POST(
     return NextResponse.json({ error: 'You are not signed in.' }, { status: 401 })
   }
 
-  // Confirms this is an operator and, through RLS, that the client is theirs.
-  // The name is the speaker label extraction filters on.
+  // A client's own login can read its own client row, so the signed-in check
+  // above does not by itself establish an operator. RLS would stop the insert
+  // either way, but a client user should be told it has no business here
+  // rather than watch a file upload and get a 500.
+  const { data: operator } = await supabase
+    .from('operators')
+    .select('id')
+    .eq('id', operatorId)
+    .maybeSingle()
+
+  if (!operator) {
+    return NextResponse.json({ error: 'Operator access is required.' }, { status: 403 })
+  }
+
+  // Confirms, through RLS, that the client is theirs.
   const { data: client } = await supabase
     .from('clients')
     .select('id, name')
@@ -92,6 +125,50 @@ export async function POST(
     return NextResponse.json({ error: 'That file has no readable text.' }, { status: 400 })
   }
 
+  // Which speaker is the client, settled here and not guessed later.
+  //
+  // This used to be `clients.name`. That is a field the operator typed into
+  // the CRM, and the filters match it against the transcript's speaker label
+  // with an exact comparison - so "Morgan Reyes" worked and "Morgan",
+  // "Morgan Reyes (she/her)" and "Morgan Reyes - Northgate" each dropped every
+  // item. Zoom and Meet both label cues with a display name, which routinely
+  // carries a pronoun or a company, so the two strings had no reason to agree.
+  //
+  // `clients.name` stays the default, because it is right whenever the
+  // operator named the client after the label. What changes is that a label
+  // which matches nothing in the file is now a rejected upload naming the real
+  // options, instead of a stored transcript that quietly yields nothing.
+  const labels = speakerLabelsIn(content)
+
+  if (labels.length === 0) {
+    return NextResponse.json(
+      {
+        error:
+          'No speaker labels found in that transcript. The vault filters need "Name:" ' +
+          'prefixes to tell the client\'s words from the interviewer\'s.',
+      },
+      { status: 400 }
+    )
+  }
+
+  const requested = form?.get('clientSpeaker')
+  const clientSpeaker = typeof requested === 'string' && requested.trim() ? requested.trim() : client.name
+
+  const matched = labels.find(
+    (label) => label.replace(/\s+/g, ' ').toLowerCase() === clientSpeaker.replace(/\s+/g, ' ').toLowerCase()
+  )
+
+  if (!matched) {
+    return NextResponse.json(
+      {
+        error: `No speaker in that transcript is labelled "${clientSpeaker}". Send clientSpeaker as one of the labels below.`,
+        clientSpeaker,
+        speakerLabels: labels,
+      },
+      { status: 400 }
+    )
+  }
+
   const safeName = file.name.replace(/[^\w.\-]+/g, '-')
   const storagePath = `${clientId}/${crypto.randomUUID()}-${safeName}`
 
@@ -121,6 +198,14 @@ export async function POST(
     .single()
 
   if (rowError || !transcript) {
+    // Take the object back out. Without this the file stays in the bucket with
+    // no row pointing at it, so nothing will ever show it to the operator or
+    // clean it up, and a retry adds a second copy.
+    await supabase.storage
+      .from('client-files')
+      .remove([storagePath])
+      .catch(() => {})
+
     return NextResponse.json({ error: 'Could not record the transcript.' }, { status: 500 })
   }
 
@@ -132,7 +217,7 @@ export async function POST(
       await processTranscript(supabase, {
         transcriptId: transcript.id,
         clientId,
-        clientName: client.name,
+        clientSpeaker: matched,
         content,
       })
     } catch (e) {
@@ -154,21 +239,34 @@ async function processTranscript(
   {
     transcriptId,
     clientId,
-    clientName,
+    clientSpeaker,
     content,
-  }: { transcriptId: string; clientId: string; clientName: string; content: string }
+  }: { transcriptId: string; clientId: string; clientSpeaker: string; content: string }
 ) {
   const { items } = await extractInsights(content)
 
   const { items: kept, counts } = filterInsights({
     items,
     transcript: content,
-    clientSpeaker: clientName,
+    clientSpeaker,
   })
 
   // A run where many items fail the verbatim check is a prompt problem.
   // The counts are how anyone finds out, so they are logged, not swallowed.
   console.log('[transcripts] kept', counts.kept, 'of', items.length, counts)
+
+  // Nothing survived out of something extracted. The upload route already
+  // checked that `clientSpeaker` is a label in this file, so this is not the
+  // mismatch it used to be - but it is still the one outcome that must not be
+  // recorded as a success. Throwing leaves processed_at null, which is the
+  // retry state, instead of marking the transcript done with item_count 0 and
+  // leaving the operator to read it as a quiet interview.
+  if (items.length > 0 && kept.length === 0) {
+    throw new Error(
+      `All ${items.length} extracted items were discarded for "${clientSpeaker}" ` +
+        `(${JSON.stringify(counts)}). Transcript left unprocessed for a retry.`
+    )
+  }
 
   if (kept.length > 0) {
     const { error } = await supabase.from('pov_items').insert(
