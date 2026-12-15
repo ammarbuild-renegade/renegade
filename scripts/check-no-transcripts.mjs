@@ -20,7 +20,19 @@ import { execSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'
 
 const CUE = /\d{2}:\d{2}:\d{2}[.,]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}/g
-const SPEAKER = /^\s*[^\s:][^:\n]{0,60}:\s+\S/gm
+/**
+ * A speaker label: a capitalised name, up to four words, then a colon and
+ * something after it. "Morgan Reyes: I think" and "MORGAN REYES: I think"
+ * both match.
+ *
+ * It used to be /^\s*[^\s:][^:\n]{0,60}:\s+\S/gm, which matched any
+ * "key: value" line and therefore counted every object property in a
+ * TypeScript file as a turn. lib/scoring/voice.ts tripped it at 120 "speaker
+ * lines" across 2409 words and could not be committed. Requiring the label to
+ * start with a capital is what separates a name from an identifier: code
+ * writes `name:` and `score:`, transcripts write `Morgan Reyes:`.
+ */
+const SPEAKER = /^[ \t]*\p{Lu}[\p{L}'\u2019.-]*(?:[ \t]+\p{Lu}[\p{L}'\u2019.-]*){0,3}:[ \t]+\S/gmu
 
 const MAX_CUES = 15
 const MAX_SPEAKER_TURNS = 40
