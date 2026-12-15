@@ -357,6 +357,35 @@ adding another instruction.
 - Migrations as versioned SQL files in git — never schema changes via the dashboard
 - Small, focused commits
 
+### Branches
+
+**Branch from `main`, never from another feature branch.** Then open the pull request
+against `main`.
+
+**After a branch merges or its pull request is closed, delete it. Never reuse it.**
+A closed pull request is a decision; its commits are still on the branch, and the next
+pull request from that branch re-proposes them.
+
+**Merge `main` into your branch before each working session.** A branch that has not
+seen `main` in a week is building against an app that no longer exists.
+
+This has cost real work three times:
+
+- Phase 3 and Phase 4 both merged into a feature branch that had already merged to
+  `main`, so the work was stranded off `main` twice and needed recovery pull requests
+  (#34, #36)
+- a front-end branch was never reset after its pull request was closed, so six weeks
+  later it re-proposed that closed work plus 592 hardcoded colours, against a design
+  system that had landed in the meantime
+- two people wrote the same API route in the same week
+
+The first two are this rule. The third is the one below.
+
+### Before starting a section
+
+**Check it is yours, and check nobody has it open.** `gh pr list` and the phase guide's
+section owners, before the first commit, not after.
+
 Build **vertical slices** (database → API → screen, working end to end) rather than
 horizontal layers. Nothing should be un-demoable for more than a few days.
 
