@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { processTranscript, speakerLabelsIn } from '@/lib/transcripts/process'
+import { processTranscript } from '@/lib/transcripts/process'
+import { matchSpeaker, speakerLabelsIn } from '@/lib/transcripts/speakers'
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -66,8 +67,14 @@ export async function processTranscriptAgain(
   if (!transcript) return { error: 'That transcript could not be found.' }
   if (transcript.processed_at) return { error: 'This transcript is already processed.' }
 
+  // The same matcher the upload route uses, for the same reason. An exact
+  // comparison here was stricter than the one at upload, so a label the route
+  // accepted could be refused on retry - and `matched` is the transcript's
+  // own spelling, which is what the verbatim filter has to be given.
   const labels = speakerLabelsIn(transcript.content)
-  if (!labels.includes(clientSpeaker)) {
+  const matched = matchSpeaker(labels, clientSpeaker)
+
+  if (!matched) {
     return {
       error: `"${clientSpeaker}" is not a speaker in this transcript. Speakers found: ${labels.join(', ')}.`,
     }
@@ -77,7 +84,7 @@ export async function processTranscriptAgain(
     await processTranscript(supabase, {
       transcriptId,
       clientId,
-      clientSpeaker,
+      clientSpeaker: matched,
       content: transcript.content,
     })
   } catch (e) {

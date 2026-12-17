@@ -3,8 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { MAX_BYTES } from '@/lib/intake/store-document'
 import { extractText, extensionOf } from '@/lib/posts/extract-text'
 import { parseVtt } from '@/lib/transcripts/parse'
-import { processTranscript, speakerLabelsIn } from '@/lib/transcripts/process'
-export { speakerLabelsIn }
+import { processTranscript } from '@/lib/transcripts/process'
+import { matchSpeaker, speakerLabelsIn } from '@/lib/transcripts/speakers'
 
 /**
  * The operator uploading an interview transcript for a client.
@@ -135,9 +135,7 @@ export async function POST(
   const requested = form?.get('clientSpeaker')
   const clientSpeaker = typeof requested === 'string' && requested.trim() ? requested.trim() : client.name
 
-  const matched = labels.find(
-    (label) => label.replace(/\s+/g, ' ').toLowerCase() === clientSpeaker.replace(/\s+/g, ' ').toLowerCase()
-  )
+  const matched = matchSpeaker(labels, clientSpeaker)
 
   if (!matched) {
     return NextResponse.json(

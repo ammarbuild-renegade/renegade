@@ -20,6 +20,10 @@ export type TranscriptRow = {
   itemCount: number | null
   createdAt: string
   speakerLabels: string[]
+  /** The label that means this client, resolved on the server, or null when
+   *  none of them does. Null leaves the picker unselected on purpose - see
+   *  defaultSpeakerFor in lib/transcripts/speakers.ts. */
+  defaultSpeaker: string | null
 }
 
 /**
@@ -85,9 +89,12 @@ export function Interview({
         if (Array.isArray(data.speakerLabels) && data.speakerLabels.length > 0) {
           // The client's name is not a label in this file. Nothing was
           // saved; the operator picks who the client is and resubmits.
+          // Unselected, not first-in-file. The first speaker is the
+          // operator, and a wrong pre-selection invites the operator not to
+          // read the names.
           setSpeakerChoice({
             labels: data.speakerLabels,
-            selected: data.speakerLabels[0],
+            selected: '',
           })
           setUploadError(data.error ?? 'Which speaker is the client?')
         } else {
@@ -159,13 +166,20 @@ export function Interview({
                 onChange={(e) => setSpeakerChoice({ ...speakerChoice, selected: e.target.value })}
                 className="border-border bg-background rounded-lg border px-2 py-1.5 text-sm"
               >
+                {/* A real option for the empty state. Without it the
+                    browser shows the first label while the value is '',
+                    so the screen would claim a choice nobody made. */}
+                <option value="">Choose a speaker…</option>
                 {speakerChoice.labels.map((label) => (
                   <option key={label} value={label}>
                     {label}
                   </option>
                 ))}
               </select>
-              <Button onClick={() => upload(speakerChoice.selected)} disabled={uploading}>
+              <Button
+                onClick={() => upload(speakerChoice.selected)}
+                disabled={uploading || !speakerChoice.selected}
+              >
                 Upload as this speaker
               </Button>
             </div>
@@ -227,10 +241,11 @@ function TranscriptItem({
   error: string | null
   onProcessAgain: (clientSpeaker: string) => void
 }) {
-  const defaultSpeaker = transcript.speakerLabels.includes(clientName)
-    ? clientName
-    : (transcript.speakerLabels[0] ?? '')
-  const [speaker, setSpeaker] = useState(defaultSpeaker)
+  // Empty when the server could not match the client to a label. The
+  // previous default was whoever spoke first, which in an interview is the
+  // operator - so the common case pre-selected the wrong person and the run
+  // failed on the first attempt.
+  const [speaker, setSpeaker] = useState(transcript.defaultSpeaker ?? '')
 
   const uploaded = new Date(transcript.createdAt).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -266,8 +281,8 @@ function TranscriptItem({
       ) : (
         <div className="mt-3">
           <p className="text-muted-foreground text-sm">
-            Extraction has not finished, or it failed. If this stays here, pick who the client is in
-            the file and process it again.
+            Extraction has not finished, or it failed. If this stays here, pick which speaker is{' '}
+            {clientName} and process it again.
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <select
@@ -276,6 +291,7 @@ function TranscriptItem({
               className="border-border bg-background rounded-lg border px-2 py-1.5 text-sm"
               aria-label="Which speaker is the client"
             >
+              <option value="">Choose a speaker…</option>
               {transcript.speakerLabels.map((label) => (
                 <option key={label} value={label}>
                   {label}

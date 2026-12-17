@@ -13,26 +13,6 @@ import { filterInsights } from '@/lib/vault/filter'
  */
 
 /**
- * The distinct speaker labels in a parsed transcript, in the order they first
- * speak.
- *
- * The filters in 4.3 scope the verbatim check to turns belonging to one
- * speaker, so the label they are given has to be a label that is actually in
- * the file. Deriving the list here means a mismatch can be reported with the
- * real options in it, rather than discovered as an empty vault.
- */
-export function speakerLabelsIn(content: string): string[] {
-  const labels = new Set<string>()
-
-  for (const turn of content.split(/\n{2,}/)) {
-    const match = turn.match(/^([^:\r\n]{1,80}):\s/)
-    if (match) labels.add(match[1].trim())
-  }
-
-  return [...labels]
-}
-
-/**
  * Extract, filter, write to the vault, then mark the transcript processed.
  * In that order, and the mark comes last: a transcript marked processed
  * with no vault items is a lie the operator finds out about three days

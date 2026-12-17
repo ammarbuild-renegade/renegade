@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { speakerLabelsIn } from '@/lib/transcripts/process'
+import { defaultSpeakerFor, speakerLabelsIn } from '@/lib/transcripts/speakers'
 import { ErrorPanel } from '@/components/error-panel'
 import { PageHeader } from '@/components/page-header'
 import { Interview, type TranscriptRow } from './interview'
@@ -28,6 +28,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ clie
     itemCount: t.item_count,
     createdAt: t.created_at,
     speakerLabels: speakerLabelsIn(t.content),
+    defaultSpeaker: defaultSpeakerFor(speakerLabelsIn(t.content), client?.name),
   }))
 
   return (
