@@ -3,8 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { MAX_BYTES } from '@/lib/intake/store-document'
 import { extractText, extensionOf } from '@/lib/posts/extract-text'
 import { parseVtt } from '@/lib/transcripts/parse'
-import { extractInsights } from '@/lib/vault/extract'
-import { filterInsights } from '@/lib/vault/filter'
+import { processTranscript } from '@/lib/transcripts/process'
+import { matchSpeaker, speakerLabelsIn } from '@/lib/transcripts/speakers'
 
 /**
  * The operator uploading an interview transcript for a client.
@@ -22,27 +22,8 @@ import { filterInsights } from '@/lib/vault/filter'
 
 const TRANSCRIPT_EXTENSIONS = ['.vtt', '.txt', '.docx']
 
-type Supabase = Awaited<ReturnType<typeof createClient>>
 
-/**
- * The distinct speaker labels in a parsed transcript, in the order they first
- * speak.
- *
- * The filters in 4.3 scope the verbatim check to turns belonging to one
- * speaker, so the label they are given has to be a label that is actually in
- * the file. Deriving the list here means a mismatch can be reported with the
- * real options in it, rather than discovered as an empty vault.
- */
-export function speakerLabelsIn(content: string): string[] {
-  const labels = new Set<string>()
 
-  for (const turn of content.split(/\n{2,}/)) {
-    const match = turn.match(/^([^:\r\n]{1,80}):\s/)
-    if (match) labels.add(match[1].trim())
-  }
-
-  return [...labels]
-}
 
 export async function POST(
   request: Request,
@@ -154,9 +135,7 @@ export async function POST(
   const requested = form?.get('clientSpeaker')
   const clientSpeaker = typeof requested === 'string' && requested.trim() ? requested.trim() : client.name
 
-  const matched = labels.find(
-    (label) => label.replace(/\s+/g, ' ').toLowerCase() === clientSpeaker.replace(/\s+/g, ' ').toLowerCase()
-  )
+  const matched = matchSpeaker(labels, clientSpeaker)
 
   if (!matched) {
     return NextResponse.json(
@@ -228,68 +207,3 @@ export async function POST(
   return NextResponse.json({ ok: true, transcriptId: transcript.id })
 }
 
-/**
- * Extract, filter, write to the vault, then mark the transcript processed.
- * In that order, and the mark comes last: a transcript marked processed
- * with no vault items is a lie the operator finds out about three days
- * later.
- */
-async function processTranscript(
-  supabase: Supabase,
-  {
-    transcriptId,
-    clientId,
-    clientSpeaker,
-    content,
-  }: { transcriptId: string; clientId: string; clientSpeaker: string; content: string }
-) {
-  const { items } = await extractInsights(content)
-
-  const { items: kept, counts } = filterInsights({
-    items,
-    transcript: content,
-    clientSpeaker,
-  })
-
-  // A run where many items fail the verbatim check is a prompt problem.
-  // The counts are how anyone finds out, so they are logged, not swallowed.
-  console.log('[transcripts] kept', counts.kept, 'of', items.length, counts)
-
-  // Nothing survived out of something extracted. The upload route already
-  // checked that `clientSpeaker` is a label in this file, so this is not the
-  // mismatch it used to be - but it is still the one outcome that must not be
-  // recorded as a success. Throwing leaves processed_at null, which is the
-  // retry state, instead of marking the transcript done with item_count 0 and
-  // leaving the operator to read it as a quiet interview.
-  if (items.length > 0 && kept.length === 0) {
-    throw new Error(
-      `All ${items.length} extracted items were discarded for "${clientSpeaker}" ` +
-        `(${JSON.stringify(counts)}). Transcript left unprocessed for a retry.`
-    )
-  }
-
-  if (kept.length > 0) {
-    const { error } = await supabase.from('pov_items').insert(
-      kept.map((item) => ({
-        client_id: clientId,
-        transcript_id: transcriptId,
-        content: item.text,
-        category: item.type,
-        quote: item.quote,
-      }))
-    )
-
-    if (error) {
-      throw new Error(`Could not save vault items: ${error.message}`)
-    }
-  }
-
-  const { error } = await supabase
-    .from('transcripts')
-    .update({ processed_at: new Date().toISOString(), item_count: kept.length })
-    .eq('id', transcriptId)
-
-  if (error) {
-    throw new Error(`Could not mark transcript processed: ${error.message}`)
-  }
-}

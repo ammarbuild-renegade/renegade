@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { speakerLabelsIn } from '@/app/api/clients/[clientId]/transcripts/route'
+import { defaultSpeakerFor, matchSpeaker, speakerLabelsIn } from '@/lib/transcripts/speakers'
 
 const transcript = readFileSync(
   new URL('../fixtures/interview-cleaned.txt', import.meta.url),
@@ -39,5 +39,65 @@ describe('speakerLabelsIn', () => {
 
   it('needs whitespace after the colon, so a time of day is not a speaker', () => {
     expect(speakerLabelsIn('The meeting was at 9:30 and ran long.')).toEqual([])
+  })
+})
+
+/**
+ * One matcher, because there used to be three answers to the same question:
+ * the upload route compared case-insensitively, the retry action used an
+ * exact `includes`, and the picker defaulted to whoever spoke first. The
+ * third one is the reason these exist - in an interview the first speaker is
+ * the operator, so the common case pre-selected the wrong person.
+ */
+describe('matchSpeaker', () => {
+  const labels = ['Dana Whitfield', 'Morgan Reyes']
+
+  it('matches the exact label and returns it', () => {
+    expect(matchSpeaker(labels, 'Morgan Reyes')).toBe('Morgan Reyes')
+  })
+
+  it('ignores case and repeated whitespace', () => {
+    expect(matchSpeaker(labels, 'morgan reyes')).toBe('Morgan Reyes')
+    expect(matchSpeaker(labels, '  Morgan   Reyes  ')).toBe('Morgan Reyes')
+  })
+
+  it('returns the transcript spelling, not the caller spelling', () => {
+    // The verbatim filter compares this against the transcript's own turns,
+    // so handing back "morgan reyes" would scope the check to nobody.
+    expect(matchSpeaker(labels, 'MORGAN REYES')).toBe('Morgan Reyes')
+  })
+
+  it('does not match a partial name or a decorated one', () => {
+    // These are real differences, not spelling: a display name carrying a
+    // pronoun or a company belongs to a picker, not to fuzzy matching.
+    expect(matchSpeaker(labels, 'Morgan')).toBeNull()
+    expect(matchSpeaker(labels, 'Morgan Reyes (she/her)')).toBeNull()
+    expect(matchSpeaker(labels, 'Morgan Reyes - Northgate')).toBeNull()
+  })
+
+  it('returns null for nothing', () => {
+    expect(matchSpeaker(labels, '')).toBeNull()
+    expect(matchSpeaker(labels, '   ')).toBeNull()
+    expect(matchSpeaker(labels, null)).toBeNull()
+    expect(matchSpeaker([], 'Morgan Reyes')).toBeNull()
+  })
+})
+
+describe('defaultSpeakerFor', () => {
+  const labels = speakerLabelsIn(transcript)
+
+  it('selects the client when their stored name matches a label', () => {
+    expect(defaultSpeakerFor(labels, 'Morgan Reyes')).toBe('Morgan Reyes')
+    expect(defaultSpeakerFor(labels, 'morgan reyes')).toBe('Morgan Reyes')
+  })
+
+  it('selects nothing rather than the first speaker, who is the operator', () => {
+    // The regression this replaces. labels[0] is Dana Whitfield, who runs the
+    // interview - so the old default scoped the verbatim check to the
+    // interviewer and dropped every item attributed to the client.
+    expect(labels[0]).toBe('Dana Whitfield')
+    expect(defaultSpeakerFor(labels, 'Morgan')).toBeNull()
+    expect(defaultSpeakerFor(labels, 'Kim Vaughan')).toBeNull()
+    expect(defaultSpeakerFor(labels, null)).toBeNull()
   })
 })

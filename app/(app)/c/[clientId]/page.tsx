@@ -32,21 +32,28 @@ export default async function ClientOverviewPage({
   const emailFailed = emailed === '0'
   const supabase = await createClient()
 
-  const [{ data: client }, { data: token }, { data: documents }] = await Promise.all([
-    supabase
-      .from('clients')
-      .select('name, company, status, interview_booked_at')
-      .eq('id', clientId)
-      .single(),
-    supabase
-      .from('onboarding_tokens')
-      .select('token, expires_at, used_at')
-      .eq('client_id', clientId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase.from('source_documents').select('type').eq('client_id', clientId),
-  ])
+  const [{ data: client }, { data: token }, { data: documents }, { data: generatedPosts }] =
+    await Promise.all([
+      supabase
+        .from('clients')
+        .select('name, company, status, interview_booked_at')
+        .eq('id', clientId)
+        .single(),
+      supabase
+        .from('onboarding_tokens')
+        .select('token, expires_at, used_at')
+        .eq('client_id', clientId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase.from('source_documents').select('type').eq('client_id', clientId),
+      supabase
+        .from('posts')
+        .select('id, content, status, created_at')
+        .eq('client_id', clientId)
+        .order('created_at', { ascending: false })
+        .limit(10),
+    ])
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
   const expired = token ? new Date(token.expires_at) < new Date() : false
@@ -151,6 +158,33 @@ export default async function ClientOverviewPage({
             Review the material
             <ArrowRight size={14} strokeWidth={2} />
           </Link>
+        </SectionCard>
+        <SectionCard title="Posts">
+          {(generatedPosts ?? []).length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              No posts written yet. Once the vault has items and a pillar is set, written posts will
+              appear here for review.
+            </p>
+          ) : (
+            <ul className="divide-border divide-y">
+              {(generatedPosts ?? []).map((post) => (
+                <li key={post.id} className="py-3">
+                  <Link
+                    href={`/c/${clientId}/posts/${post.id}`}
+                    className="flex items-center gap-3 hover:underline"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {post.content.split('\n')[0]}
+                    </span>
+                    <StatusPill status={post.status} />
+                  </Link>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    {formatDate(post.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </SectionCard>
       </div>
     </div>
