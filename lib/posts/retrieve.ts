@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { embed } from '@/lib/embeddings/embed'
 import { createClient } from '@/lib/supabase/server'
 
@@ -32,9 +33,15 @@ const SIMILAR_WANTED = 3
 
 export async function retrieveStyleExamples(
   clientId: string,
-  topic: string
+  topic: string,
+  // Same reasoning as storeDocument: left on the default generics so the
+  // operator's @supabase/ssr client and the service-role client from
+  // supabase-js both fit. Omitted, it builds the request-scoped one, which is
+  // what every screen wants; passed, this is callable from a script or a
+  // background job, neither of which has a request to read cookies from.
+  db?: SupabaseClient
 ): Promise<StyleExamples> {
-  const supabase = await createClient()
+  const supabase = db ?? (await createClient())
 
   const { data: card } = await supabase
     .from('voice_cards')

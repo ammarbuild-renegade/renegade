@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateStructured, isConfigured, type Provider } from '@/lib/ai/provider'
 import { loadPrompt } from '@/lib/brand/generate'
 import { createClient } from '@/lib/supabase/server'
@@ -93,12 +94,23 @@ export async function writePost({
   clientId,
   pillarId,
   povIds,
+  db,
 }: {
   clientId: string
   pillarId: string
   povIds: string[]
+  /**
+   * The Supabase client to use. Omitted, the request-scoped one is built here
+   * and RLS applies as the signed-in operator, which is what the screen wants.
+   *
+   * It is injectable because `cookies` throws outside a request scope, so
+   * until this existed the post writer could not be reached from a script at
+   * all - which left sections 6 and 7 with no caller and steps 4 to 8 of the
+   * end-to-end check unrunnable while the screen was unbuilt.
+   */
+  db?: SupabaseClient
 }): Promise<WriteResult> {
-  const supabase = await createClient()
+  const supabase = db ?? (await createClient())
 
   const [{ data: card }, { data: pillar }, { data: povItems }] = await Promise.all([
     supabase
@@ -126,7 +138,7 @@ export async function writePost({
   // about - not the pillar alone. Two posts under the same pillar should pull
   // different past posts if they are about different things.
   const topic = [pillar.name, pillar.description, ...sources.map((s) => s.content)].join('\n')
-  const style = await retrieveStyleExamples(clientId, topic)
+  const style = await retrieveStyleExamples(clientId, topic, supabase)
 
   // Labelled, and in two separate blocks. A prompt that merges them into one
   // "context" section produces posts that take phrasing from the vault and
@@ -226,8 +238,8 @@ export async function writePost({
  * field, and leaves both draft rows in place - the one that was not chosen is
  * the measurement.
  */
-export async function chooseDraft(postId: string, draftId: string) {
-  const supabase = await createClient()
+export async function chooseDraft(postId: string, draftId: string, db?: SupabaseClient) {
+  const supabase = db ?? (await createClient())
 
   const { data: draft, error } = await supabase
     .from('post_drafts')
