@@ -159,11 +159,27 @@ export default async function ClientOverviewPage({
             <ArrowRight size={14} strokeWidth={2} />
           </Link>
         </SectionCard>
-        <SectionCard title="Posts">
+        <SectionCard
+          title="Posts"
+          action={
+            <Link
+              href={`/c/${clientId}/posts/new`}
+              className="text-brand text-sm underline-offset-4 hover:underline"
+            >
+              Write a post
+            </Link>
+          }
+        >
           {(generatedPosts ?? []).length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              No posts written yet. Once the vault has items and a pillar is set, written posts will
-              appear here for review.
+              No posts written yet. Once the vault has items and a pillar is set,{' '}
+              <Link
+                href={`/c/${clientId}/posts/new`}
+                className="text-brand underline-offset-4 hover:underline"
+              >
+                write the first one
+              </Link>
+              .
             </p>
           ) : (
             <ul className="divide-border divide-y">
