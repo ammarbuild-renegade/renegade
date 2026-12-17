@@ -69,14 +69,21 @@ export function Vault({ clientId, items }: { clientId: string; items: PovItem[] 
 
           <div>
             <label className="mb-1 block text-sm font-medium">
-              Their words <span className="text-muted-foreground font-normal">(the quote)</span>
+              Their words <span className="text-muted-foreground font-normal">(required)</span>
             </label>
             <Textarea
               value={quote}
               onChange={(e) => setQuote(e.target.value)}
               rows={3}
+              required
+              aria-required="true"
               placeholder="Paste what they actually said. This is what makes a post traceable."
             />
+            <p className="text-muted-foreground mt-1 text-sm">
+              Without it the item cannot be traced back to the client, and nor can any post built
+              from it. Extraction from a transcript fills this in for you — type one here only for
+              something the interview missed.
+            </p>
           </div>
 
           <div>
@@ -93,7 +100,7 @@ export function Vault({ clientId, items }: { clientId: string; items: PovItem[] 
 
           <div className="flex items-center gap-3">
             <Button
-              disabled={pending || !content.trim()}
+              disabled={pending || !content.trim() || !quote.trim()}
               onClick={() =>
                 run(
                   () =>
