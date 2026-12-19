@@ -57,6 +57,30 @@ export async function processTranscript(
   }
 
   if (kept.length > 0) {
+    // Processing the same transcript twice must replace its items, not add a
+    // second set. It did add: one transcript came out of two runs holding 34
+    // items while item_count recorded 19, because the insert never cleared
+    // what was there and only the count was overwritten. The operator sees a
+    // vault of near-duplicates and a number that disagrees with it.
+    //
+    // Deleted here rather than at the top of the function, and only once
+    // extraction has produced something worth keeping: a model call that fails
+    // or returns nothing must leave the existing vault alone. Wiping first
+    // would mean a bad run costs the operator the good items from the last
+    // one.
+    //
+    // Items the operator typed by hand carry no transcript_id and are
+    // untouched by this.
+    const { error: clearError } = await supabase
+      .from('pov_items')
+      .delete()
+      .eq('transcript_id', transcriptId)
+      .eq('client_id', clientId)
+
+    if (clearError) {
+      throw new Error(`Could not clear previous vault items: ${clearError.message}`)
+    }
+
     const { error } = await supabase.from('pov_items').insert(
       kept.map((item) => ({
         client_id: clientId,

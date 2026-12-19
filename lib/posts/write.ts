@@ -121,7 +121,7 @@ export async function writePost({
     supabase.from('pillars').select('name, description, r3_objective').eq('id', pillarId).single(),
     supabase
       .from('pov_items')
-      .select('id, content, quote, category')
+      .select('id, content, quote, category, transcript_id')
       .eq('client_id', clientId)
       .in('id', povIds),
   ])
@@ -132,6 +132,46 @@ export async function writePost({
   const sources = povItems ?? []
   if (sources.length === 0) {
     throw new Error('A post needs at least one vault item to be written from.')
+  }
+
+  // The conversation the chosen items came from, in full.
+  //
+  // A vault item is one or two sentences and a quote. That is enough to pick a
+  // topic and nowhere near enough to write a post about it: the writer was
+  // restating the quote and then padding, because the material genuinely was
+  // not there. The transcript is where the rest of it lives - what led up to
+  // the point, the aside that makes it concrete, the way they talked
+  // themselves into the conclusion.
+  //
+  // Direct lookup by id, not similarity search. `CLAUDE.md` puts retrieval in
+  // exactly one place in FYP-1 and this is not it; the item already knows which
+  // transcript it came from, so there is nothing to search for.
+  const transcriptIds = [...new Set(sources.map((i) => i.transcript_id).filter(Boolean))]
+
+  const interviews: { filename: string; content: string }[] = []
+  if (transcriptIds.length > 0) {
+    const { data: rows } = await supabase
+      .from('transcripts')
+      .select('filename, content, created_at')
+      .eq('client_id', clientId)
+      .in('id', transcriptIds)
+      .order('created_at', { ascending: false })
+
+    // Newest first, up to a budget. One interview is a few thousand words and
+    // nowhere near any limit; a client with years of them would be, and sending
+    // a request too large to answer is a worse failure than writing from the
+    // most recent conversations. Dropping is logged, because a post written
+    // without the interview it cites is worth knowing about.
+    const BUDGET = 400_000
+    let used = 0
+    for (const t of rows ?? []) {
+      if (used + t.content.length > BUDGET) {
+        console.log('[posts] transcript budget reached, omitting', t.filename)
+        continue
+      }
+      used += t.content.length
+      interviews.push({ filename: t.filename, content: t.content })
+    }
   }
 
   // The topic for retrieval is the pillar plus what the chosen items are
@@ -154,6 +194,12 @@ export async function writePost({
     GOLD_SET: style.goldSet.map((g) => g.content),
     SIMILAR_POSTS: style.similar.map((s) => s.content),
     POV_ITEMS: sources.map((s) => ({ text: s.content, quote: s.quote, category: s.category })),
+
+    // Substance, never style. Spoken language is repetitive and unstructured,
+    // and a model handed a transcript next to a writing task drifts toward
+    // imitating it. The prompt says so in as many words; the key name says it
+    // again here so the two cannot fall out of step.
+    INTERVIEW_TRANSCRIPTS_FOR_CONTEXT_ONLY: interviews,
   }
 
   const system = await loadPrompt('post-writer')
