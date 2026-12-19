@@ -71,14 +71,40 @@ export async function processTranscript(
     //
     // Items the operator typed by hand carry no transcript_id and are
     // untouched by this.
-    const { error: clearError } = await supabase
+    // Everything from this transcript except what a post was written from.
+    //
+    // post_sources.pov_id cascades on delete, so clearing the whole set takes
+    // the traceability of every post already written from this interview with
+    // it - which is the one thing CLAUDE.md says must not be simplified away.
+    // Re-running extraction after a prompt change is maintenance; it must not
+    // quietly turn finished posts into posts that cite nothing.
+    //
+    // A kept item may end up resembling a newly extracted one. That is a
+    // duplicate the operator can see and delete, which is a far better failure
+    // than evidence disappearing from under a published post.
+    const { data: cited } = await supabase
+      .from('post_sources')
+      .select('pov_id')
+      .eq('client_id', clientId)
+
+    const keep = new Set((cited ?? []).map((r) => r.pov_id as string))
+
+    const clear = supabase
       .from('pov_items')
       .delete()
       .eq('transcript_id', transcriptId)
       .eq('client_id', clientId)
 
+    const { error: clearError } = keep.size
+      ? await clear.not('id', 'in', `(${[...keep].join(',')})`)
+      : await clear
+
     if (clearError) {
       throw new Error(`Could not clear previous vault items: ${clearError.message}`)
+    }
+
+    if (keep.size) {
+      console.log('[transcripts] kept', keep.size, 'vault item(s) cited by existing posts')
     }
 
     const { error } = await supabase.from('pov_items').insert(
