@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateStructured, isConfigured, type Provider } from '@/lib/ai/provider'
 import { loadPrompt } from '@/lib/brand/generate'
 import { createClient } from '@/lib/supabase/server'
+import { fetchInterviews } from './interviews'
 import { retrieveStyleExamples } from './retrieve'
 
 /**
@@ -147,36 +148,15 @@ export async function writePost({
   // exactly one place in FYP-1 and this is not it; the item already knows which
   // transcript it came from, so there is nothing to search for.
   const transcriptIds = [...new Set(sources.map((i) => i.transcript_id).filter(Boolean))]
-
-  const interviews: { filename: string; content: string }[] = []
-  if (transcriptIds.length > 0) {
-    const { data: rows } = await supabase
-      .from('transcripts')
-      .select('filename, content, created_at')
-      .eq('client_id', clientId)
-      .in('id', transcriptIds)
-      .order('created_at', { ascending: false })
-
-    // Newest first, up to a budget. One interview is a few thousand words and
-    // nowhere near any limit; a client with years of them would be, and sending
-    // a request too large to answer is a worse failure than writing from the
-    // most recent conversations. Dropping is logged, because a post written
-    // without the interview it cites is worth knowing about.
-    const BUDGET = 400_000
-    let used = 0
-    for (const t of rows ?? []) {
-      if (used + t.content.length > BUDGET) {
-        console.log('[posts] transcript budget reached, omitting', t.filename)
-        continue
-      }
-      used += t.content.length
-      interviews.push({ filename: t.filename, content: t.content })
-    }
-  }
+  const interviews = await fetchInterviews(supabase, clientId, transcriptIds)
 
   // The topic for retrieval is the pillar plus what the chosen items are
   // about - not the pillar alone. Two posts under the same pillar should pull
   // different past posts if they are about different things.
+  //
+  // The interviews are deliberately not part of this. They are substance; this
+  // picks style examples, and a topic widened by thousands of words of speech
+  // stops discriminating between past posts.
   const topic = [pillar.name, pillar.description, ...sources.map((s) => s.content)].join('\n')
   const style = await retrieveStyleExamples(clientId, topic, supabase)
 
