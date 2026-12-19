@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateStructured, isConfigured, type Provider } from '@/lib/ai/provider'
 import { loadPrompt } from '@/lib/brand/generate'
 import { createClient } from '@/lib/supabase/server'
+import { fetchInterviews } from './interviews'
 import { retrieveStyleExamples } from './retrieve'
 
 /**
@@ -121,7 +122,7 @@ export async function writePost({
     supabase.from('pillars').select('name, description, r3_objective').eq('id', pillarId).single(),
     supabase
       .from('pov_items')
-      .select('id, content, quote, category')
+      .select('id, content, quote, category, transcript_id')
       .eq('client_id', clientId)
       .in('id', povIds),
   ])
@@ -134,9 +135,28 @@ export async function writePost({
     throw new Error('A post needs at least one vault item to be written from.')
   }
 
+  // The conversation the chosen items came from, in full.
+  //
+  // A vault item is one or two sentences and a quote. That is enough to pick a
+  // topic and nowhere near enough to write a post about it: the writer was
+  // restating the quote and then padding, because the material genuinely was
+  // not there. The transcript is where the rest of it lives - what led up to
+  // the point, the aside that makes it concrete, the way they talked
+  // themselves into the conclusion.
+  //
+  // Direct lookup by id, not similarity search. `CLAUDE.md` puts retrieval in
+  // exactly one place in FYP-1 and this is not it; the item already knows which
+  // transcript it came from, so there is nothing to search for.
+  const transcriptIds = [...new Set(sources.map((i) => i.transcript_id).filter(Boolean))]
+  const interviews = await fetchInterviews(supabase, clientId, transcriptIds)
+
   // The topic for retrieval is the pillar plus what the chosen items are
   // about - not the pillar alone. Two posts under the same pillar should pull
   // different past posts if they are about different things.
+  //
+  // The interviews are deliberately not part of this. They are substance; this
+  // picks style examples, and a topic widened by thousands of words of speech
+  // stops discriminating between past posts.
   const topic = [pillar.name, pillar.description, ...sources.map((s) => s.content)].join('\n')
   const style = await retrieveStyleExamples(clientId, topic, supabase)
 
@@ -154,6 +174,12 @@ export async function writePost({
     GOLD_SET: style.goldSet.map((g) => g.content),
     SIMILAR_POSTS: style.similar.map((s) => s.content),
     POV_ITEMS: sources.map((s) => ({ text: s.content, quote: s.quote, category: s.category })),
+
+    // Substance, never style. Spoken language is repetitive and unstructured,
+    // and a model handed a transcript next to a writing task drifts toward
+    // imitating it. The prompt says so in as many words; the key name says it
+    // again here so the two cannot fall out of step.
+    INTERVIEW_TRANSCRIPTS_FOR_CONTEXT_ONLY: interviews,
   }
 
   const system = await loadPrompt('post-writer')

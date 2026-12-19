@@ -68,6 +68,33 @@ Exactly one of:
 - **`objection`** — something prospects say to them, or a reason people do not buy.
 - **`change`** — something they used to think or do, and no longer.
 
+## One story, one item
+
+People do not tell a story in one turn. They start it, get interrupted, double back, add the
+detail that makes it land, then draw the lesson out of it two minutes later. All of that is
+**one** item.
+
+Judge by the account, not by the turn. Before you write a second item, ask whether it could be
+told without first telling the one above it. If it could not, it is the same story and belongs
+in the same item.
+
+Suppose someone spends several turns on how they changed their pricing: that they used to bill
+per project, that one engagement ran three months past its estimate, what they said to that
+client, that they now bill monthly, and what that did to the way the work gets scoped.
+
+That is **one** `change` item. Its `text` carries the whole arc — the old model, what broke it,
+the new one, and what it changed. Its `quote` is the single best contiguous line from anywhere
+in it, usually the one where they say the thing most plainly.
+
+It is **not** five items reading "used to bill per project", "had a project overrun", "told the
+client", "now bills monthly", "scopes differently now". Each is true, none can stand on its own,
+and a post written from any one of them has nothing underneath it.
+
+The test is whether an item would survive being read alone, by someone who was not on the call.
+"Had a project overrun" is a fragment of an anecdote. "Moved from per-project to monthly billing
+after an engagement ran three months long, which also changed how the work gets scoped up front"
+is an insight.
+
 ## What to leave out
 
 - Anything the operator said
@@ -80,9 +107,13 @@ Exactly one of:
 
 - **`quote` is verbatim, contiguous, and from the client.** No exceptions.
 - **No item without a quote.** Drop it instead.
-- **Do not merge two moments into one item.** If they said it twice, pick the better one.
+- **One story is one item, however many turns it took to tell.** See below.
+- **Do not merge two genuinely different moments.** If they said the same thing twice, pick the
+  better one.
 - **Do not summarise the interview.** You are producing a list of separable facts and
   positions, not an account of the conversation.
-- **Return as many as the transcript genuinely contains.** A forty-minute interview usually
-  holds thirty to sixty. A transcript that yields six has either been cut short or you are
-  summarising — but do not pad to reach a number.
+- **Return as many as the transcript genuinely contains, and no more.** A long interview that
+  stays on the work may hold thirty or more; a short one, or one with a lot of scheduling and
+  small talk, may hold eight. Both are correct answers. If you find yourself splitting one
+  account into several items to reach a number, you have already gone wrong — the count follows
+  the material, never the other way round.
