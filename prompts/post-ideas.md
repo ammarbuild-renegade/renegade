@@ -106,14 +106,36 @@ For each idea:
 - **`items`** — the numbers of the vault items it rests on, from `{{VAULT_ITEMS}}`. At least
   one. More where the argument genuinely draws on several.
 
-## Hard rules
+## Rules that do not bend
 
-- **Return {{HOW_MANY}} ideas.** Fewer only when the material genuinely does not hold that
-  many, which is rarer than it looks — never pad, and do not stop early for tidiness.
+- **Every idea is anchored to at least one vault item.** That anchor is the receipt — it is
+  what lets a finished post be traced back to something the client said, which is the claim
+  this product rests on.
+
+  It is an anchor, **not a boundary**. The idea is not limited to what that one item says, and
+  should not be: the item is a line, the argument lives in the conversation around it. Take the
+  closest item or items and build the real idea from the transcript.
+
+- **No idea built on the interviewer's words.** Their questions are not the client's positions,
+  and a proposition the client only agreed with is not theirs either.
+
 - **Exactly one pillar per idea.**
-- **Every idea traces to at least one vault item**, and to substance you can find in the
-  transcript.
-- **No idea built on the interviewer's words.** Their questions are not the client's
-  positions, and a proposition the client only agreed with is not theirs either.
+
 - **Nothing about a named client, a price, or anything the guardrails rule out.**
+
 - **Return the ideas only** — no preamble, no commentary, no ranking explanation.
+
+## Judgement
+
+**Aim for {{HOW_MANY}}.** Return fewer if the material honestly does not hold that many, more
+if it plainly does and they are genuinely distinct — the number is what was asked for, not a
+ceiling you must not pass or a quota you must reach.
+
+**Range matters as much as quality.** Four arguments about the same subject are worth less to
+this client than four about four subjects, even if each of the four is slightly weaker. Before
+you answer, look at your set and ask what a reader would say they were all about. If there is
+one answer to that, go back to the transcript and find the subjects you walked past.
+
+**The interesting ideas are rarely the tidiest.** A position someone would argue with, a thing
+they changed their mind about, a moment they contradicted themselves ten minutes later — those
+make posts. A statement nobody would dispute makes a paragraph.
