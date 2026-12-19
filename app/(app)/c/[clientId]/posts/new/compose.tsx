@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ErrorPanel } from '@/components/error-panel'
 import { SectionCard } from '@/components/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { generatePost } from './actions'
+import { generatePost, suggestPosts, type BatchSummary } from './actions'
 
 export type ComposePillar = { id: string; name: string; r3_objective: string }
 export type ComposeItem = {
@@ -44,6 +44,29 @@ export function Compose({
   const [selected, setSelected] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [partial, setPartial] = useState<{ postId: string; failed: string[] } | null>(null)
+
+  // The suggested path keeps its own pending flag rather than sharing the one
+  // above. Both run a generation and both disable the form, but only one of
+  // them should put a skeleton where the drafts go.
+  const [suggesting, startSuggesting] = useTransition()
+  const [suggestions, setSuggestions] = useState<BatchSummary[] | null>(null)
+  const [suggestError, setSuggestError] = useState<string | null>(null)
+
+  function suggest() {
+    setSuggestError(null)
+    startSuggesting(async () => {
+      const result = await suggestPosts(clientId)
+      if (result.error) {
+        setSuggestError(result.error)
+        return
+      }
+      // Appended, not replaced: clicking again means "more", and the posts
+      // from the first click still exist. Replacing the list would hide work
+      // the operator has already paid for.
+      setSuggestions((prev) => [...(prev ?? []), ...(result.results ?? [])])
+      router.refresh()
+    })
+  }
 
   /**
    * A cap this form imposes, not one writePost enforces - the writer accepts
@@ -107,11 +130,86 @@ export function Compose({
         </ErrorPanel>
       )}
 
+      <SectionCard
+        title="Write from the interview"
+        description="Reads what this client said, picks the arguments worth making, and writes one post for each. Click again for more."
+      >
+        {suggestError && (
+          <ErrorPanel title="No posts were written">
+            {suggestError}
+            <span className="text-muted-foreground mt-2 block text-sm">
+              Nothing was saved — a failed generation leaves no partial post behind.
+            </span>
+          </ErrorPanel>
+        )}
+
+        {suggestions && suggestions.length > 0 && (
+          <ul className="divide-border mb-4 divide-y">
+            {suggestions.map((s, i) => (
+              <li key={`${s.angle}-${i}`} className="py-3">
+                <span className="text-muted-foreground block text-xs uppercase">
+                  {s.r3Objective} · {s.pillarName}
+                </span>
+                <span className="mt-1 block text-sm">{s.angle}</span>
+                <span className="text-muted-foreground mt-1 block text-sm italic">
+                  {s.rationale}
+                </span>
+
+                {s.error ? (
+                  <span className="text-destructive mt-1 block text-sm">{s.error}</span>
+                ) : (
+                  <>
+                    {s.failed.length > 0 && (
+                      <span className="text-muted-foreground mt-1 block text-sm">
+                        Only one model produced a draft — {s.failed.join('; ')}
+                      </span>
+                    )}
+                    <Button
+                      variant="outline"
+                      className="mt-2"
+                      onClick={() => router.push(`/c/${clientId}/posts/${s.postId}`)}
+                    >
+                      Read it
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {suggesting ? (
+          <div className="space-y-4">
+            <p className="text-muted-foreground text-sm">
+              Reading the interview, choosing the arguments, then writing each one. About a minute.
+            </p>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="space-y-2">
+                <Skeleton className="h-3 w-32" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-3 w-4/6" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Button onClick={suggest} disabled={pending || suggesting}>
+            {suggestions && suggestions.length > 0 ? 'Suggest more' : 'Suggest posts'}
+          </Button>
+        )}
+      </SectionCard>
+
+      <div className="border-border border-t pt-6">
+        <h2 className="text-sm font-medium">Or choose it yourself</h2>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Pick the pillar and the material, and get two drafts of one post to compare.
+        </p>
+      </div>
+
       <SectionCard title="Pillar" description="What this post is for.">
         <select
           value={pillarId}
           onChange={(e) => setPillarId(e.target.value)}
-          disabled={pending}
+          disabled={pending || suggesting}
           aria-label="Which pillar this post serves"
           className="border-border bg-background w-full rounded-lg border px-3 py-2 text-sm"
         >
@@ -208,7 +306,7 @@ export function Compose({
         </SectionCard>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={generate} disabled={!ready}>
+          <Button onClick={generate} disabled={!ready || suggesting}>
             Write two drafts
           </Button>
           {!ready && (
