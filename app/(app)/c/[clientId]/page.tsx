@@ -152,7 +152,7 @@ export default async function ClientOverviewPage({
           )}
 
           <Link
-            href={`/c/${clientId}/posts`}
+            href={`/c/${clientId}/material`}
             className="text-brand mt-4 inline-flex items-center gap-1.5 text-sm hover:underline"
           >
             Review the material

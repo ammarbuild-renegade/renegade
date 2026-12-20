@@ -3,134 +3,176 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { splitPosts, SPLIT_STRATEGIES, type SplitStrategy } from '@/lib/posts/split'
-
-const Input = z.object({
-  documentId: z.uuid(),
-  // Derived, not retyped. See the note on SPLIT_STRATEGIES.
-  strategy: z.enum(SPLIT_STRATEGIES),
-})
+import { proposeIdeas } from '@/lib/posts/ideas'
+import { writeFromIdeas } from '@/lib/posts/batch'
+import { writePost } from '@/lib/posts/write'
 
 /**
- * Turns one uploaded document of many posts into one row per post.
+ * The post workspace. Feature 11.
  *
- * The original row is replaced rather than kept. Leaving it would put the
- * whole blob in the gold set alongside its own contents, so the same writing
- * would be counted twice and the Voice Card would weight it accordingly.
- * Every new row keeps the original storage_path, so provenance survives and
- * the file itself is never touched.
+ * Everything that makes or changes a draft happens from `/posts`: suggesting
+ * a few from the interview, regenerating one that did not land, and the small
+ * edits that do not deserve a trip to the detail screen.
+ *
+ * Saving an edit is deliberately not here - `savePostContent` on the detail
+ * screen already does it, with the status guard that matters. Two actions
+ * writing one field drift, and the drift shows up as an edit that silently
+ * does not save.
  */
-export async function splitDocument(documentId: string, strategy: SplitStrategy) {
-  const parsed = Input.safeParse({ documentId, strategy })
-  if (!parsed.success) return { error: 'Invalid request.' }
 
+/** The operator behind this request, or null. Not merely a signed-in user:
+ *  Phase 5 gives clients logins, and a client must never reach a generator. */
+async function operatorFor(clientId: string) {
   const supabase = await createClient()
+  const { data: claims } = await supabase.auth.getClaims()
+  const operatorId = claims?.claims?.sub
+  if (!operatorId) return null
 
-  // Read through the operator's own client so row-level security decides
-  // whether this document is theirs. The admin client is used below only to
-  // fetch the file, which RLS does not cover.
-  const { data: doc } = await supabase
-    .from('source_documents')
-    .select('id, client_id, type, content, storage_path')
-    .eq('id', parsed.data.documentId)
-    .single()
+  const { data: client } = await supabase
+    .from('clients')
+    .select('id')
+    .eq('id', clientId)
+    .eq('operator_id', operatorId)
+    .maybeSingle()
 
-  if (!doc) return { error: 'Document not found.' }
-  if (doc.type !== 'past_post') return { error: 'Only past posts can be split.' }
+  return client ? { supabase, operatorId } : null
+}
 
-  // Prefer the stored text. Fall back to the file for documents uploaded
-  // before the upload route started extracting it.
-  let text = doc.content ?? ''
-  if (!text && doc.storage_path) {
-    const { data: file } = await createAdminClient()
-      .storage.from('client-files')
-      .download(doc.storage_path)
-    if (file) text = await file.text()
-  }
-
-  if (!text.trim()) return { error: 'This document has no readable text.' }
-
-  const posts = splitPosts(text, parsed.data.strategy)
-  if (posts.length < 2) {
-    return { error: 'That split produced nothing to separate. Try another option.' }
-  }
-
-  const { error: insertError } = await supabase.from('source_documents').insert(
-    posts.map((content) => ({
-      client_id: doc.client_id,
-      type: 'past_post' as const,
-      content,
-      storage_path: doc.storage_path,
-    }))
-  )
-
-  if (insertError) return { error: 'Could not save the split posts.' }
-
-  // Only once the replacements are safely stored. A failure above leaves the
-  // original intact rather than losing the writing entirely.
-  const { error: deleteError } = await supabase.from('source_documents').delete().eq('id', doc.id)
-
-  if (deleteError) {
-    return { error: `Saved ${posts.length} posts, but could not remove the original document.` }
-  }
-
-  revalidatePath(`/c/${doc.client_id}`)
-  revalidatePath(`/c/${doc.client_id}/posts`)
-
-  return { ok: true, count: posts.length }
+/** What the screen shows for each suggestion. The idea flattened onto its
+ *  outcome, so one row renders without the caller holding both. */
+export type BatchSummary = {
+  angle: string
+  rationale: string
+  pillarName: string
+  r3Objective: string
+  postId?: string
+  failed: string[]
+  error?: string
 }
 
 /**
- * Removes one document, and its file when nothing else needs it.
+ * Propose a few posts from the interview, and write them. Feature 11.
  *
- * The file is shared, which is the part that is easy to get wrong: splitting a
- * document gives every resulting post the original's storage_path, so deleting
- * one of thirty-three split posts must not take the file the other
- * thirty-two came from. The object only goes when no row references it.
+ * The manual path above is still the precise one: pick a pillar, pick the
+ * items, get one post. This is the path the operator actually uses, because
+ * choosing a pillar and ticking vault items for every post is most of the work
+ * and the material can do it.
  *
- * Deleting is through the operator's own session, so row-level security
- * decides whether the document is theirs, and the storage policy decides the
- * same for the file.
+ * Proposing and writing are one action on purpose. A review step between them
+ * reads well on paper and in practice means the operator judges four arguments
+ * in the abstract, which is harder than judging four posts and costs a round
+ * trip. A bad draft is deleted in one click; a bad idea shown as a sentence is
+ * a decision.
+ *
+ * Clicking it again is "more": `proposeIdeas` is given the posts that already
+ * exist and told not to repeat their arguments.
  */
-export async function deleteDocument(documentId: string) {
-  const parsed = z.uuid().safeParse(documentId)
-  if (!parsed.success) return { error: 'Invalid request.' }
+export async function suggestPosts(
+  clientId: string,
+  count?: number
+): Promise<{ results?: BatchSummary[]; error?: string }> {
+  if (!z.uuid().safeParse(clientId).success) return { error: 'Unknown client.' }
 
-  const supabase = await createClient()
+  const auth = await operatorFor(clientId)
+  if (!auth) return { error: 'You are not signed in as an operator for this client.' }
 
-  const { data: doc } = await supabase
-    .from('source_documents')
-    .select('id, client_id, storage_path')
-    .eq('id', parsed.data)
-    .single()
+  try {
+    const ideas = await proposeIdeas({ clientId, count })
+    if (ideas.length === 0) {
+      return { error: 'No ideas came back that the interview could support. Try again.' }
+    }
 
-  if (!doc) return { error: 'Document not found.' }
+    const results = await writeFromIdeas(clientId, ideas)
 
-  const { error: deleteError } = await supabase.from('source_documents').delete().eq('id', doc.id)
+    revalidatePath(`/c/${clientId}`)
+    revalidatePath(`/c/${clientId}/posts`)
 
-  if (deleteError) return { error: 'Could not remove that document.' }
-
-  if (doc.storage_path) {
-    const { count } = await supabase
-      .from('source_documents')
-      .select('id', { count: 'exact', head: true })
-      .eq('storage_path', doc.storage_path)
-
-    if (!count) {
-      // A failure here leaves an unreferenced file in the bucket and nothing
-      // else wrong, so it is not worth reporting to the operator as a failed
-      // delete - the row is gone and the app agrees it is gone.
-      const { error: fileError } = await supabase.storage
-        .from('client-files')
-        .remove([doc.storage_path])
-
-      if (fileError) console.warn('[delete] orphaned file', doc.storage_path, fileError.message)
+    return {
+      results: results.map((r) => ({
+        angle: r.idea.angle,
+        rationale: r.idea.rationale,
+        pillarName: r.idea.pillarName,
+        r3Objective: r.idea.r3Objective,
+        postId: r.postId,
+        failed: r.failed,
+        error: r.error,
+      })),
+    }
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : 'The ideas could not be generated. Try again.',
     }
   }
+}
 
-  revalidatePath(`/c/${doc.client_id}`)
-  revalidatePath(`/c/${doc.client_id}/posts`)
+/**
+ * Write the post again, from the same pillar and the same vault items.
+ *
+ * The drafts it produces are added to the post rather than replacing it: the
+ * two already there stay, and the operator picks between all of them through
+ * the existing draft chooser. Nothing is destroyed by pressing this, which is
+ * what makes it safe to press.
+ *
+ * Only while the post is a draft. Once it reaches review a client may have
+ * opened the token link, and quietly changing what sits under that link is
+ * how approved text stops being the text that was approved.
+ */
+export async function regeneratePost(
+  clientId: string,
+  postId: string
+): Promise<{ failed?: string[]; error?: string }> {
+  if (!z.uuid().safeParse(clientId).success || !z.uuid().safeParse(postId).success) {
+    return { error: 'Unknown post.' }
+  }
 
-  return { ok: true }
+  const auth = await operatorFor(clientId)
+  if (!auth) return { error: 'You are not signed in as an operator for this client.' }
+
+  const { data: post } = await auth.supabase
+    .from('posts')
+    .select('id, status, pillar_id')
+    .eq('id', postId)
+    .eq('client_id', clientId)
+    .maybeSingle()
+
+  if (!post) return { error: 'That post no longer exists.' }
+  if (post.status !== 'draft') {
+    return { error: `This post is ${post.status}, so it can no longer be regenerated.` }
+  }
+  if (!post.pillar_id) {
+    return { error: 'That post has no pillar, so there is nothing to write it from again.' }
+  }
+
+  // The same material as the first time. Read from post_sources rather than
+  // asked for again, so regenerate means "write this again" and not "write
+  // something else" - and so a post that is regenerated five times still
+  // traces to exactly what it always traced to.
+  const { data: sources } = await auth.supabase
+    .from('post_sources')
+    .select('pov_id')
+    .eq('post_id', postId)
+    .eq('client_id', clientId)
+
+  const povIds = (sources ?? []).map((s) => s.pov_id as string)
+  if (povIds.length === 0) {
+    return { error: 'That post records no vault items, so it cannot be written again.' }
+  }
+
+  try {
+    const result = await writePost({
+      clientId,
+      pillarId: post.pillar_id,
+      povIds,
+      intoPostId: postId,
+    })
+
+    revalidatePath(`/c/${clientId}/posts`)
+    revalidatePath(`/c/${clientId}/posts/${postId}`)
+
+    return { failed: result.failed.map((f) => `${f.provider}: ${f.reason}`) }
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : 'The post could not be written again. Try again.',
+    }
+  }
 }
