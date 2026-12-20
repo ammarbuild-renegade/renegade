@@ -68,6 +68,36 @@ Exactly one of:
 - **`objection`** — something prospects say to them, or a reason people do not buy.
 - **`change`** — something they used to think or do, and no longer.
 
+## What makes one item
+
+**One claim.** Not one turn, and not one subject.
+
+The unit is something the client asserts that could stand on its own: a position, a story with
+a point to it, a thing they changed their mind about. Judge each candidate by whether it would
+survive being read alone, by someone who was not on the call.
+
+Two mistakes sit either side of this, and both are easy.
+
+**Too small** is a fragment of an account. Someone spends several turns on changing their
+pricing — they used to bill per project, one engagement ran three months long, what they said
+to that client, they now bill monthly. "Had a project overrun" is not an item. It is a beat in
+a story, it asserts nothing on its own, and a post built on it has nothing underneath it. That
+whole account is one claim: they moved to monthly billing after an overrun, and it changed how
+the work gets scoped.
+
+**Too large** is a subject treated as a claim. A fifteen-minute stretch about how they train
+new hires is not one item. Inside it they probably said that most onboarding is a document
+nobody reads, that the first project matters more than the first week, and that they stopped
+hiring for polish after someone excellent interviewed badly. Three claims, three items — and
+they came out of one stretch of talking about one subject.
+
+A long story often carries several claims. Splitting it along those lines is right; splitting
+it along its turns is not. The test is the same each time: would this stand up alone?
+
+**When you are unsure, keep both.** An item that turns out to overlap another costs the
+operator a moment. A claim you dropped because it sat inside a story you had already counted
+is gone, and nobody reading the vault will know it is missing.
+
 ## What to leave out
 
 - Anything the operator said
@@ -76,13 +106,37 @@ Exactly one of:
 - Anything that is only true of this conversation rather than of their work
 - Generic professional advice with nothing of this person in it
 
-## Hard rules
+## Rules that do not bend
+
+These three protect the claim the whole product rests on — that a post can be traced to
+something the client actually said. Nothing below them is worth breaking them for.
 
 - **`quote` is verbatim, contiguous, and from the client.** No exceptions.
 - **No item without a quote.** Drop it instead.
-- **Do not merge two moments into one item.** If they said it twice, pick the better one.
-- **Do not summarise the interview.** You are producing a list of separable facts and
-  positions, not an account of the conversation.
-- **Return as many as the transcript genuinely contains.** A forty-minute interview usually
-  holds thirty to sixty. A transcript that yields six has either been cut short or you are
-  summarising — but do not pad to reach a number.
+- **Nothing the operator said becomes an item**, and a proposition the client merely agreed
+  with is the operator's, not theirs.
+
+## Judgement
+
+The rest is judgement, and you should use it. These are the things that go wrong, not a
+procedure to follow.
+
+**One story is usually one item.** People tell a story across several turns — see above. But
+if an account genuinely contains two separable positions, two items is the right answer, and
+splitting it is not a mistake. The question is always whether each would stand up alone to
+someone who was not on the call.
+
+**Cover what was discussed.** Every distinct subject the client had a position on should be
+findable in your output. An interview that ranged over eight subjects and produced three items
+has lost five, and that loss is invisible afterwards — nobody reading the vault knows what is
+missing from it.
+
+**Let the count follow the material.** An hour on the work may hold twenty, thirty or more
+items. A short call, or one that spends half its time on scheduling, holds fewer. Both are
+right. Do not pad to a number, and do not stop early because a list feels long enough; a
+reader who finds a subject in the transcript that is absent from your items will not care that
+the list was tidy.
+
+**Prefer the specific.** Between a general version of a point and the one with the client, the
+mistake, the figure or the moment in it, take the second. Posts are written from the second
+and cannot be written from the first.

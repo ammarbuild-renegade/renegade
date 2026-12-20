@@ -18,11 +18,19 @@ const Item = z.object({
   clientId: z.uuid(),
   content: z.string().min(1).max(2000),
   category: z.string().max(80).nullable(),
+  // Required, not nullable. Section 10 of the Phase 4 guide asks that every
+  // vault item carry a verbatim quote, and this action is the one writer that
+  // did not. post_sources points at pov_items, so an item with no quote makes
+  // a post that cites an assertion nobody can source - which is the product's
+  // central claim with a hole in it. Migration 0008 enforces the same rule in
+  // the database, because a rule that lives in one caller is a rule the next
+  // caller does not know about.
+  //
   // 4000, because a quote is sometimes a whole post rather than a sentence
   // from a call. The operator's own posts run 80 to 350 words - up to about
   // 2,400 characters - and the old 2,000 cap would have rejected the longest
   // of them with a validation message about length, on paste.
-  quote: z.string().max(4000).nullable(),
+  quote: z.string().trim().min(1, 'A vault item needs the words it came from.').max(4000),
 })
 
 async function requireOperator() {
@@ -58,7 +66,7 @@ export async function addPovItem(input: z.input<typeof Item>) {
     client_id: clientId,
     content: content.trim(),
     category: blankToNull(category),
-    quote: blankToNull(quote),
+    quote,
   })
 
   if (error) return { error: 'Could not save that item.' }
@@ -83,7 +91,7 @@ export async function updatePovItem(input: z.input<typeof Update>) {
     .update({
       content: content.trim(),
       category: blankToNull(category),
-      quote: blankToNull(quote),
+      quote,
     })
     .eq('id', id)
     // Belt and braces. RLS already restricts this to the operator's own

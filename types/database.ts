@@ -243,6 +243,49 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          author_id: string | null
+          body: string
+          client_id: string
+          created_at: string
+          id: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          client_id: string
+          created_at?: string
+          id?: string
+          post_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       onboarding_tokens: {
         Row: {
           client_id: string
@@ -435,6 +478,7 @@ export type Database = {
       }
       posts: {
         Row: {
+          approved_at: string | null
           client_id: string
           content: string
           created_at: string
@@ -443,11 +487,14 @@ export type Database = {
           hook: string | null
           id: string
           pillar_id: string | null
+          review_requested_at: string | null
           review_token: string | null
           status: string
+          token_expires_at: string | null
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
           client_id: string
           content: string
           created_at?: string
@@ -456,10 +503,13 @@ export type Database = {
           hook?: string | null
           id?: string
           pillar_id?: string | null
+          review_requested_at?: string | null
           review_token?: string | null
           status?: string
+          token_expires_at?: string | null
         }
         Update: {
+          approved_at?: string | null
           client_id?: string
           content?: string
           created_at?: string
@@ -468,8 +518,10 @@ export type Database = {
           hook?: string | null
           id?: string
           pillar_id?: string | null
+          review_requested_at?: string | null
           review_token?: string | null
           status?: string
+          token_expires_at?: string | null
         }
         Relationships: [
           {
@@ -495,7 +547,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
-          quote: string | null
+          quote: string
           source_id: string | null
           transcript_id: string | null
         }
@@ -506,7 +558,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
-          quote?: string | null
+          quote: string
           source_id?: string | null
           transcript_id?: string | null
         }
@@ -516,7 +568,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
-          quote?: string | null
+          quote?: string
           source_id?: string | null
           transcript_id?: string | null
         }
@@ -669,6 +721,74 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: true
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_scores: {
+        Row: {
+          client_id: string
+          cold_start: boolean
+          composite: number
+          created_at: string
+          dimensions: NonNullable<Json>
+          draft_id: string | null
+          gold_set_size: number
+          id: string
+          post_id: string
+          scored_by: string
+          scoring_model: string
+          written_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          cold_start?: boolean
+          composite: number
+          created_at?: string
+          dimensions: NonNullable<Json>
+          draft_id?: string | null
+          gold_set_size?: number
+          id?: string
+          post_id: string
+          scored_by: string
+          scoring_model: string
+          written_by?: string | null
+        }
+        Update: {
+          client_id?: string
+          cold_start?: boolean
+          composite?: number
+          created_at?: string
+          dimensions?: NonNullable<Json>
+          draft_id?: string | null
+          gold_set_size?: number
+          id?: string
+          post_id?: string
+          scored_by?: string
+          scoring_model?: string
+          written_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_scores_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_scores_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "post_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_scores_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
         ]

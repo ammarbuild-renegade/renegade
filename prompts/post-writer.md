@@ -1,6 +1,7 @@
 # Post writer
 
-**Inputs:** {{VOICE_CARD}}, {{GOLD_SET}}, {{SIMILAR_POSTS}}, {{PILLAR}}, {{POV_ITEMS}}
+**Inputs:** {{VOICE_CARD}}, {{GOLD_SET}}, {{SIMILAR_POSTS}}, {{PILLAR}}, {{POV_ITEMS}},
+{{INTERVIEW_TRANSCRIPTS_FOR_CONTEXT_ONLY}}
 **Returns:** `{ content: string }`
 **Model:** claude and openai, in parallel
 **Used by:** Feature 11 - post writer
@@ -28,6 +29,30 @@ post.
 The failure this prevents is specific and hard to spot afterwards: a post that borrows
 phrasing from the vault and facts from the gold set reads perfectly well and is wrong in both
 directions at once.
+
+## `{{INTERVIEW_TRANSCRIPTS_FOR_CONTEXT_ONLY}}`
+
+The interviews the chosen vault items were taken from, in full.
+
+A vault item is a sentence and a quote. That is enough to know what the post is about and not
+enough to write it — which is why posts written from the items alone restate the quote and then
+pad. The transcript is where the rest of it is: what led up to the point, the aside that makes
+it concrete, the objection they raised against themselves, the moment they talked their way to
+the conclusion. Go and find that material and use it.
+
+**The vault items decide what the post is about. The transcript fills it in.** If something far
+more interesting sits elsewhere in the conversation, it belongs to a different post, not this
+one. Staying on the chosen subject matters more than finding the best story in the file.
+
+**Read it for substance only, never for style.** This is a recording of people talking. It
+repeats itself, trails off, doubles back and leaves sentences unfinished, because that is what
+speech does. Writing that imitates it reads like a transcript. Style comes only from
+`{{GOLD_SET}}` and `{{SIMILAR_POSTS}}`, which is how the client writes when they have had time
+to think.
+
+The client's own words in there may be quoted or paraphrased. Nothing the interviewer said may
+be: their questions are not the client's positions, and a proposition the client merely agreed
+with is the interviewer's idea, not theirs.
 
 ## `{{VOICE_CARD}}`
 
@@ -75,8 +100,11 @@ from 11 to 60 inbound conversations a month".
 
 ## Hard rules
 
-- **No claim that is not in `{{POV_ITEMS}}`.** No invented numbers, names, clients or
-  outcomes. If the vault is thin, write a shorter post.
+- **Every claim traces to `{{POV_ITEMS}}` or to the client's own words in
+  `{{INTERVIEW_TRANSCRIPTS_FOR_CONTEXT_ONLY}}`.** No invented numbers, names, clients or
+  outcomes, and nothing taken from the interviewer's turns. If both are thin on the chosen
+  subject, write a shorter post rather than inventing the difference.
+- **Never imitate the transcript's voice.** It is speech. Style comes from the gold set.
 - **Never quote or reuse a line from `{{SIMILAR_POSTS}}` or `{{GOLD_SET}}`.** They are style
   references and the client has already published them.
 - **Every banned structure, every time.**

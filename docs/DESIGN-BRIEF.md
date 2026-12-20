@@ -1,5 +1,22 @@
 # Renegade — Figma Design Brief
 
+> ## ⚠️ Stale for building. Written 2026-11-07, before the design pass landed.
+>
+> **Building a screen? Read [`FRONTEND-GUIDE.md`](./FRONTEND-GUIDE.md) instead.**
+>
+> This document is for **designing in Figma**, and it is kept for that. Two things in it
+> will mislead anyone writing code:
+>
+> 1. **The colour tables below give hex values.** In Figma that is what you need. In a
+>    `.tsx` file it is the bug — use the token _name_ (`brand`, `brand-soft`,
+>    `muted-foreground`), never the value, or dark mode cannot resolve and one brand colour
+>    becomes six near-identical maroons. That has already happened once, at 592 literals
+>    across twenty files.
+> 2. **"Already built — match them, do not redesign" is out of date.** It lists the app as
+>    it stood on 7 November. The UI design pass merged a month later and added the tokens,
+>    the shared `EmptyState` / `ErrorPanel` / `PageHeader` / `SectionCard` / `StatusPill`,
+>    and the workspace navigation. Check `main`, not this list.
+
 For the Figma front-end demonstration.
 
 **Read this first: the design system already exists.** Parts of Renegade are built and
