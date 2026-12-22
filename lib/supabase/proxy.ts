@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   '/auth',
   '/apply',
   '/onboarding',
+  '/review',
   '/api/apply',
   '/api/onboarding',
 ]
