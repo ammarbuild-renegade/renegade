@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { AudioLines, Plus, RotateCcw, Save, Sparkles, X } from 'lucide-react'
 import { generateVoiceCard, saveVoiceCard } from './actions'
 import { EmptyState } from '@/components/empty-state'
+import { describeMissing, type MissingMaterial } from '@/lib/brand/voice-card-readiness'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -31,12 +32,15 @@ export function VoiceCardEditor({
   card,
   pastPosts,
   coldStart,
+  missing,
   strayGoldSetIds = 0,
 }: {
   clientId: string
   card: Card
   pastPosts: PastPost[]
   coldStart: boolean
+  /** What is still needed before a card can be generated. Empty means ready. */
+  missing: MissingMaterial[]
   /** Gold set entries that are no longer this client's own posts. */
   strayGoldSetIds?: number
 }) {
@@ -62,6 +66,32 @@ export function VoiceCardEditor({
   }
 
   if (!card) {
+    // Nothing to generate from yet. The operator is told which document is
+    // missing, because "Generate" greyed out with no reason is a screen that
+    // looks broken, and a card built from half the material is worse than no
+    // card: someone has to notice it is wrong before any post is written.
+    if (missing.length > 0) {
+      return (
+        <EmptyState
+          icon={AudioLines}
+          title="Waiting on material"
+          note={
+            <>
+              The Voice Card is generated on its own as soon as the material arrives — there is
+              nothing to press.
+            </>
+          }
+        >
+          <span className="block">Still needed:</span>
+          <ul className="mt-2 ml-4 list-disc space-y-1 text-left">
+            {describeMissing(missing).map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </EmptyState>
+      )
+    }
+
     return (
       <EmptyState
         icon={AudioLines}

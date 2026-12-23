@@ -70,3 +70,8 @@ tests/transcripts/*
 # carry the ANONYMISED-FIXTURE marker to clear the pre-commit check, so this
 # negation widens the glob but not the guard.
 !tests/fixtures/interview.vtt
+
+# Working documents for the supervisor and the report. Drafted here, not
+# part of the product. Kept out of a public repo by default - force-add one
+# deliberately if it should ship.
+SUPERVISOR-UPDATE.md
