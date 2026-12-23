@@ -51,7 +51,8 @@ export function newToken(): string {
  */
 export async function mintReviewToken(
   postId: string,
-  db?: SupabaseClient
+  db?: SupabaseClient,
+  expectedStatus?: (typeof SENDABLE)[number]
 ): Promise<{ token: string } | { error: string }> {
   const supabase = db ?? (await createClient())
 
@@ -63,7 +64,12 @@ export async function mintReviewToken(
 
   if (!post) return { error: 'That post no longer exists.' }
 
-  if (!(SENDABLE as readonly string[]).includes(post.status)) {
+  if (expectedStatus && post.status !== expectedStatus) {
+    return { error: 'That post was changed in another tab. Reload and try again.' }
+  }
+
+  const allowedFrom = expectedStatus ? [expectedStatus] : SENDABLE
+  if (!(allowedFrom as readonly string[]).includes(post.status)) {
     return {
       error:
         post.status === 'review'
@@ -88,7 +94,7 @@ export async function mintReviewToken(
       token_expires_at: expires.toISOString(),
     })
     .eq('id', postId)
-    .in('status', SENDABLE)
+    .in('status', allowedFrom)
     .select('id')
     .maybeSingle()
 

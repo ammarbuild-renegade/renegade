@@ -3,8 +3,15 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Sparkles } from 'lucide-react'
-import { chooseDraftAction, getHookOptions, pickHook, savePostContent } from './actions'
+import {
+  chooseDraftAction,
+  getHookOptions,
+  pickHook,
+  savePostContent,
+  transitionPostStatus,
+} from './actions'
 import { ErrorPanel } from '@/components/error-panel'
+import { CopyLink } from '@/components/copy-link'
 import { SectionCard } from '@/components/section-card'
 import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
@@ -45,20 +52,21 @@ const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
  * recorded, so there is nothing in the page to peek at.
  *
  * After the choice the same screen is the editor: the chosen text,
- * editable; opening-line options to pick from; the status, shown but
- * not changed here - transitions beyond draft are Phase 5. Underneath,
- * in both states, the pillar and the vault items the post was written
+ * editable; opening-line options to pick from; and operator status controls.
+ * In both states, the pillar and the vault items the post was written
  * from, quotes included, so every claim stays traceable.
  */
 export function PostEditor({
   clientId,
   post,
+  reviewUrl,
   drafts,
   pillar,
   sources,
 }: {
   clientId: string
   post: { id: string; content: string; hook: string | null; status: string }
+  reviewUrl: string | null
   drafts: DraftOption[]
   pillar: { name: string; r3Objective: string | null } | null
   sources: SourceItem[]
@@ -76,6 +84,8 @@ export function PostEditor({
           </p>
         )}
       </div>
+
+      <StatusControls clientId={clientId} post={post} reviewUrl={reviewUrl} />
 
       {chosen ? (
         <Editor clientId={clientId} post={post} drafts={drafts} />
@@ -111,6 +121,66 @@ export function PostEditor({
           </ul>
         )}
       </SectionCard>
+    </div>
+  )
+}
+
+function StatusControls({
+  clientId,
+  post,
+  reviewUrl,
+}: {
+  clientId: string
+  post: { id: string; status: string }
+  reviewUrl: string | null
+}) {
+  const router = useRouter()
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [generatedUrl, setGeneratedUrl] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
+
+  const reviewLink = generatedUrl ?? reviewUrl
+  const target = post.status === 'draft' ? 'qa' : post.status === 'qa' ? 'review' : 'draft'
+  const label =
+    target === 'qa' ? 'Send to QA' : target === 'review' ? 'Send for review' : 'Back to draft'
+
+  function transition() {
+    setPendingStatus(target)
+    setError(null)
+    startTransition(async () => {
+      const result = await transitionPostStatus(clientId, post.id, post.status, target)
+      setPendingStatus(null)
+      if (result.error) {
+        setError(result.error)
+        return
+      }
+      setGeneratedUrl(result.reviewUrl ?? null)
+      router.refresh()
+    })
+  }
+
+  if (!['draft', 'qa', 'review'].includes(post.status)) return null
+
+  return (
+    <div className="space-y-3">
+      <Button
+        type="button"
+        variant={target === 'draft' ? 'outline' : 'default'}
+        onClick={transition}
+        disabled={pendingStatus !== null}
+      >
+        {pendingStatus ? 'Updating…' : label}
+      </Button>
+      {reviewLink && post.status === 'review' && (
+        <div className="space-y-1">
+          <p className="text-muted-foreground text-sm">
+            Review link · valid for 30 days after sending
+          </p>
+          <CopyLink value={reviewLink} />
+        </div>
+      )}
+      {error && <ErrorPanel title="Status was not changed">{error}</ErrorPanel>}
     </div>
   )
 }
