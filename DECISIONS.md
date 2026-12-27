@@ -5,6 +5,125 @@ in month six nobody remembers why something was decided in month one.
 
 ---
 
+## 2026-12-27 — The client's workspace lives at `/portal`, not `/c/[clientId]`
+
+Section 6 of the Phase 5 guide left the choice open and asked for it to be written
+down. It is `/portal`, outside the `(app)` route group.
+
+Two reasons. A client has exactly one client, so a `clientId` in the path is an
+identifier with nothing to identify — and an identifier a client can edit in the
+address bar is an invitation to try. RLS would refuse the swap, but the right
+answer is to not offer the parameter at all rather than to rely on being told no.
+
+The second is the layout. `(app)` carries the operator's chrome: the client
+switcher, the Brand Brain navigation, Clients and Applications. A client inside
+that layout would see the shape of a tool that manages many clients, and every
+one of those links would need suppressing individually. A separate route group
+means the operator's navigation cannot leak into the client's view by default,
+which is the opposite of the arrangement where someone has to remember to hide
+each thing.
+
+---
+
+## 2026-12-27 — A post reaches review only through QA
+
+`lib/posts/status.ts` allows `draft → qa`, `qa → review` and a return to `draft`
+from either. It does not allow `draft → review`.
+
+`mintReviewToken` still accepts both `draft` and `qa` as sendable, because it is
+also callable directly and the transition table is the place where the workflow
+is expressed. The two are deliberately not the same list: the helper describes
+what is technically mintable, the table describes what an operator may do.
+
+The effect is that QA is a mandatory checkpoint rather than a step that can be
+skipped under time pressure, which is when it would be skipped. The cost is one
+extra click, and it is visible in a demo: a post goes draft → QA → review, and
+pressing "send for review" on a draft is refused.
+
+---
+
+## 2026-12-27 — The review token: 32 bytes, 30 days, and revoked on revision
+
+**Format.** 32 bytes from `crypto.getRandomValues`, base64url, 43 characters.
+Not `randomUUID()`: that is 122 bits, recognisably formatted, and in some
+runtimes drawn from a generator built for uniqueness rather than secrecy. This
+token is a password that travels in a URL — it gets forwarded, logged, pasted
+into chat and left in browser history.
+
+**Lifetime.** 30 days, in `posts.token_expires_at`, checked on every read. A
+review link that works forever is a permanent public read on a client's content,
+and clients forward links. A missing expiry is treated as expired rather than as
+unlimited, so a token minted before the column existed fails closed.
+
+**Revocation on revision.** Returning a post to `draft` clears `review_token`,
+`review_requested_at` and `token_expires_at`. The old link stops working
+immediately, which is the point: whoever held it was reading text the operator
+has since withdrawn, and a link that still opens would show them a version that
+no longer exists. Sending the post again mints a fresh token — the previous one
+is not revived.
+
+`postByToken` returns null for a bad token, an expired one and a withdrawn one
+without distinguishing between them. Telling an anonymous caller that a token is
+real but expired confirms the post exists, and that is the one fact a stranger
+holding a guessed token should not be given.
+
+---
+
+## 2026-12-27 — Drafts are unlabelled until the operator has chosen
+
+`post_drafts` records which provider and model wrote each draft, and the draft
+comparison screen shows neither until a choice has been recorded.
+
+This is not a UI decision. `provider` and `model` are omitted from the server's
+response entirely until `chosen` is set — hiding them in the markup would still
+put them in the page source, and an operator who wants to know can read it.
+
+The reason is that `post_drafts` is a measurement instrument before it is a
+feature. An operator who knows which draft came from which model is choosing
+partly on reputation, and the selection log stops being evidence of which model
+writes this client better. Phase 6 scores against that log, so a biased choice
+quietly contaminates the result that feature 13 exists to produce.
+
+---
+
+## 2026-12-19 — `post_drafts` keeps both attempts, including the rejected one
+
+Every post is written twice, by two providers on identical input, and both drafts
+are stored against the post. The operator picks one and `chosen` records it.
+
+The rejected draft is not waste and is never deleted. It is half of a paired
+comparison: two models, one prompt, one human judgement between them. That pairing
+is the only evidence the project will have about which model writes a given client
+better, and it cannot be reconstructed after the fact.
+
+`posts.content` carries the chosen text so the rest of the product reads one field
+rather than resolving a draft every time. The drafts stay underneath it.
+
+A status transition must never clear `chosen`, for the same reason — it is covered
+by a test in `tests/rls-phase5.test.ts` rather than left to care.
+
+---
+
+## 2026-12-19 — `transcripts` is its own table, and `processed_at` is the retry state
+
+An interview is not a `source_document`. Source documents are onboarding material
+that teaches style — the questionnaire, past posts, reference posts — and they are
+embedded for retrieval. A transcript teaches substance and is never embedded,
+because mixing the two is how a system learns to write the right things in a
+borrowed voice.
+
+Keeping them apart in the schema is what makes "transcript = substance, past posts
+= style" enforceable rather than a convention somebody has to remember.
+
+`processed_at` is nullable and is the whole state machine. Extraction runs after
+the upload responds, so the row exists before the work succeeds. A failure leaves
+`processed_at` null, nothing partial is written, and the screen offers a retry. A
+row with a timestamp has been through extraction exactly once; `item_count` records
+what it produced, which is how a run that returned too few items is visible without
+re-reading the vault.
+
+---
+
 ## 2026-12-12 — The extraction fixture is an anonymised excerpt, and it drops nothing
 
 Section 4.3 needs one recorded model response, committed, so the three vault
