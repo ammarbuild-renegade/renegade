@@ -1,9 +1,8 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { StatCard } from '@/components/portal/stat-card'
 import { ClientPortalShell } from '@/components/portal/client-portal-shell'
-
-const CLIENT_VISIBLE_STATUSES = ['review', 'approved', 'scheduled', 'published']
 
 export default async function ClientPortalPage() {
   const supabase = await createClient()
@@ -49,7 +48,6 @@ export default async function ClientPortalPage() {
     .from('posts')
     .select('id, hook, content, status, created_at')
     .eq('client_id', membership.client_id)
-    .in('status', CLIENT_VISIBLE_STATUSES)
     .order('created_at', { ascending: false })
 
   if (postsError) {
@@ -167,9 +165,16 @@ export default async function ClientPortalPage() {
                       {post.hook || 'Untitled post'}
                     </h3>
 
-                    <p className="text-muted-foreground text-sm leading-7 whitespace-pre-wrap">
+                    <p className="text-muted-foreground line-clamp-4 text-sm leading-7">
                       {post.content}
                     </p>
+
+                    <Link
+                      href={`/portal/${post.id}`}
+                      className="mt-4 inline-block text-sm underline underline-offset-4"
+                    >
+                      {post.status === 'review' ? 'Read and respond' : 'Open'}
+                    </Link>
                   </article>
                 ))}
               </div>

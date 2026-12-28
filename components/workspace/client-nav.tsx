@@ -39,7 +39,6 @@ const SECTIONS = [
   { segment: 'blueprint', label: 'Blueprint', icon: Compass },
   { segment: 'vault', label: 'Knowledge Vault', icon: Library },
   { segment: 'pillars', label: 'Pillars', icon: Target },
-  { segment: 'interview', label: 'Interview', icon: ClipboardList },
   { segment: 'interview-brief', label: 'Interview brief', icon: ClipboardList },
   { segment: 'interview', label: 'Interview', icon: Mic },
   { segment: 'posts', label: 'Posts', icon: PenLine },

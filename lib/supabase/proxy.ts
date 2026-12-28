@@ -6,7 +6,6 @@ const PUBLIC_PATHS = [
   '/',
   '/login',
   '/client-login',
-  '/portal',
   '/signup',
   '/auth',
   '/apply',
