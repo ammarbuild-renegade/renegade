@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 const PUBLIC_PATHS = [
   '/',
   '/login',
+  '/client-login',
   '/signup',
   '/auth',
   '/apply',
