@@ -20,6 +20,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data: claims } = await supabase.auth.getClaims()
   if (!claims?.claims) redirect('/login')
 
+  // Signed in is not the same as being an operator. A client user has a real
+  // session - Phase 5 gave them one - and without this check they land in the
+  // operator's workspace: the client list, "Add client", the Brand Brain
+  // navigation. The row-level policies mean most of it comes back empty, but
+  // an empty operator workspace is still the wrong product, and CLAUDE.md rule
+  // 9 is that a client sees only their own workspace.
+  //
+  // Checked here rather than at each route, because the hole is the layout:
+  // every screen in this group inherits it.
+  const userId = claims.claims.sub
+  const { data: clientUser } = await supabase
+    .from('client_users')
+    .select('id')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (clientUser) redirect('/portal')
+
   const email = typeof claims.claims.email === 'string' ? claims.claims.email : null
 
   // No .eq('operator_id', ...) here on purpose. The security rule in the
