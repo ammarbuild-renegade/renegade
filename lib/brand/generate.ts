@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { ZodType } from 'zod'
 import { generateStructured, type Provider } from '@/lib/ai/provider'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -39,8 +40,14 @@ export type ClientMaterial = {
  * Documents with no text are dropped rather than passed through empty - a
  * post with no content teaches nothing and would waste a slot in the gold set.
  */
-export async function gatherClientMaterial(clientId: string): Promise<ClientMaterial> {
-  const supabase = await createClient()
+export async function gatherClientMaterial(
+  clientId: string,
+  /** Injectable for the same reason as writePost's: `cookies` throws outside a
+   *  request scope, and the automatic path runs from a public onboarding route
+   *  that has no operator session to borrow. */
+  db?: SupabaseClient
+): Promise<ClientMaterial> {
+  const supabase = db ?? (await createClient())
 
   const { data: docs } = await supabase
     .from('source_documents')

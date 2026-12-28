@@ -366,10 +366,19 @@ against `main`.
 A closed pull request is a decision; its commits are still on the branch, and the next
 pull request from that branch re-proposes them.
 
+**When a pull request merges, stop committing to its branch.** Start a new branch
+from the new `main` and move anything unfinished across.
+
+This is neither of the rules above. The branch was cut from `main`, the pull request was
+clean, and the merge simply happened while the work was still moving. Every commit
+made after it sits on a branch nothing will merge again — and nothing warns you:
+`git push` succeeds, the branch looks healthy, and the work is invisible on `main`
+until someone goes looking for it.
+
 **Merge `main` into your branch before each working session.** A branch that has not
 seen `main` in a week is building against an app that no longer exists.
 
-This has cost real work three times:
+This has cost real work four times:
 
 - Phase 3 and Phase 4 both merged into a feature branch that had already merged to
   `main`, so the work was stranded off `main` twice and needed recovery pull requests
@@ -377,9 +386,12 @@ This has cost real work three times:
 - a front-end branch was never reset after its pull request was closed, so six weeks
   later it re-proposed that closed work plus 592 hardcoded colours, against a design
   system that had landed in the meantime
+- work on the post generator carried on after its pull request had merged, so those
+  commits sat on a branch nothing would merge again; recovering them meant
+  cherry-picking onto a fresh branch and opening a second pull request (#52)
 - two people wrote the same API route in the same week
 
-The first two are this rule. The third is the one below.
+The first three are these rules. The fourth is the one below.
 
 ### Before starting a section
 

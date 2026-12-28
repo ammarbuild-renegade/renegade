@@ -4,6 +4,7 @@ import { MAX_BYTES } from '@/lib/intake/store-document'
 import { extractText, extensionOf } from '@/lib/posts/extract-text'
 import { parseVtt } from '@/lib/transcripts/parse'
 import { processTranscript } from '@/lib/transcripts/process'
+import { generateVoiceCardIfReady } from '@/lib/brand/voice-card'
 import { matchSpeaker, speakerLabelsIn } from '@/lib/transcripts/speakers'
 
 /**
@@ -199,6 +200,13 @@ export async function POST(
         clientSpeaker: matched,
         content,
       })
+
+      // A cold start client - fewer than five posts of their own - has no
+      // Voice Card yet, because generating one before the interview would
+      // mean generating it from self-description. This is the interview.
+      // Inside the same try as the extraction, and after it, so a transcript
+      // that failed to process never becomes the basis of a voice.
+      await generateVoiceCardIfReady(supabase, clientId)
     } catch (e) {
       console.error('[transcripts] extraction failed for', transcript.id, e)
     }

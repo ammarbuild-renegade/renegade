@@ -1,164 +1,84 @@
-import { FileText } from 'lucide-react'
+import Link from 'next/link'
+import { PenLine } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
-import { SectionCard } from '@/components/section-card'
-import { splitCandidates } from '@/lib/posts/split'
-import { SplitControl } from './split-control'
-import { RemoveDocument } from './remove-document'
-import { DocumentUpload } from '@/components/document-upload'
-import { acceptFor } from '@/lib/intake/store-document'
+import { EmptyState } from '@/components/empty-state'
+import { Workspace, type WorkspacePost } from './workspace'
 
 /**
- * The client's past posts, and the place to separate a bulk upload.
+ * The post workspace. Feature 11.
  *
- * Clients export their posts into one file rather than pasting them one at a
- * time. Stored whole, that document is useless to the Voice Card: the gold set
- * is five to eight individual posts the operator picks between, and a blob can
- * only be chosen entire or not at all.
+ * Everything to do with the posts this client is having written: suggesting a
+ * few from the interview, reading them, editing them, writing one again.
+ *
+ * `/posts` used to be the client's *uploaded* past posts, which meant the word
+ * meant two things and neither screen listed the drafts the product exists to
+ * produce - they were written, and then only reachable one at a time by their
+ * id. The uploads are onboarding material and now live at `/material`.
  */
-export default async function PastPostsPage({ params }: { params: Promise<{ clientId: string }> }) {
+
+/** Both generations here run two providers and can take a minute. */
+export const maxDuration = 120
+
+export default async function PostsPage({ params }: { params: Promise<{ clientId: string }> }) {
   const { clientId } = await params
   const supabase = await createClient()
 
-  const { data: posts } = await supabase
-    .from('source_documents')
-    .select('id, content, storage_path, created_at')
-    .eq('client_id', clientId)
-    .eq('type', 'past_post')
-    .order('created_at')
+  const [{ data: posts }, { data: pillarCount }, { data: vaultCount }] = await Promise.all([
+    supabase
+      .from('posts')
+      .select('id, content, status, created_at, edited_at, pillar:pillars(name, r3_objective)')
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false }),
+    supabase.from('pillars').select('id').eq('client_id', clientId).limit(1),
+    supabase.from('pov_items').select('id').eq('client_id', clientId).limit(1),
+  ])
 
-  // Offer a split only at three or more. A single post that happens to contain
-  // a blank line reads as "2 posts" to the loosest strategy, and after a split
-  // the page would keep inviting the operator to cut up individual posts.
-  // Three is the point where it is a document rather than a false positive.
-  //
-  // Text uploaded before the route started extracting it lives only in storage,
-  // so fall back to the file.
-  const admin = createAdminClient()
-  const enriched = await Promise.all(
-    (posts ?? []).map(async (p) => {
-      let text = p.content ?? ''
-      if (!text && p.storage_path) {
-        const { data: file } = await admin.storage.from('client-files').download(p.storage_path)
-        if (file) text = await file.text()
-      }
-      return { ...p, text, candidates: splitCandidates(text) }
-    })
-  )
+  const rows: WorkspacePost[] = (posts ?? []).map((p) => {
+    // Supabase types an embedded one-to-one as an array when the relationship
+    // is not declared unique. pillar_id is a plain foreign key, so it is one
+    // row or none, and reading it as an array here keeps that honest rather
+    // than casting it away.
+    const pillar = Array.isArray(p.pillar) ? p.pillar[0] : p.pillar
+    return {
+      id: p.id as string,
+      content: (p.content as string) ?? '',
+      status: p.status as string,
+      editedAt: p.edited_at as string | null,
+      pillarName: pillar?.name ?? null,
+      r3Objective: pillar?.r3_objective ?? null,
+    }
+  })
 
-  const SPLIT_THRESHOLD = 3
-  const splittable = enriched.filter((p) => (p.candidates[0]?.posts.length ?? 0) >= SPLIT_THRESHOLD)
-  const usable = enriched.length - splittable.length
+  const noVault = (vaultCount?.length ?? 0) === 0
+  const canGenerate = (pillarCount?.length ?? 0) > 0 && (vaultCount?.length ?? 0) > 0
 
   return (
-    <div className="max-w-2xl">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Material"
-        title="Past posts"
-        description={
-          <>
-            The client&rsquo;s own writing. The Voice Card picks five to eight of these as the gold
-            set, so they need to be separate posts rather than one document.
-          </>
-        }
+        title="Posts"
+        description="Drafts written from this client's interviews. Suggest a few, read them, send the ones worth sending."
       />
 
-      {/*
-        The operator's own way in.
-
-        Onboarding is a one-time form, so without this a client who sends posts
-        after the call - which is most of them - leaves the operator with a file
-        they cannot put anywhere. Both types are here because the distinction
-        matters more than it looks: the client's own writing feeds the gold set,
-        a creator they admire never may.
-      */}
-      <SectionCard
-        title="Add documents"
-        description="For anything that arrives outside onboarding. .txt, .md, .docx and .pdf, up to 4 MB each."
-      >
-        <DocumentUpload
-          endpoint={`/api/clients/${clientId}/documents`}
-          refreshAfter
-          areas={[
-            {
-              type: 'past_post',
-              label: 'The client’s own posts',
-              body: 'Written by them. These are what the Voice Card learns the voice from, and the gold set is chosen from these only.',
-              accept: acceptFor('past_post'),
-            },
-            {
-              type: 'reference_post',
-              label: 'Posts by creators they admire',
-              body: 'Written by someone else. Used for direction, never as a style example — and never in the gold set.',
-              accept: acceptFor('reference_post'),
-            },
-          ]}
-        />
-      </SectionCard>
-
-      {enriched.length === 0 ? (
-        <div className="mt-6">
-          <EmptyState icon={FileText} title="No past posts yet">
-            They arrive when the client completes onboarding, or you can add them above. Without
-            them the Voice Card can only do voice direction, not voice matching.
-          </EmptyState>
-        </div>
-      ) : (
-        <div className="mt-6">
-          {splittable.length > 0 && (
-            <SectionCard
-              title={`${splittable.length === 1 ? 'A document' : `${splittable.length} documents`} to separate`}
-              description={
-                <>
-                  An uploaded file is stored as one document, however many posts are inside it. The
-                  Voice Card picks five to eight <em>individual</em> posts for the gold set, so it
-                  needs them as separate rows — a whole file can only be chosen entire or not at
-                  all. Splitting is one click and does not touch the original file.
-                </>
-              }
+      {!canGenerate ? (
+        <EmptyState
+          icon={PenLine}
+          title="There is nothing to write from yet"
+          action={
+            <Link
+              href={noVault ? `/c/${clientId}/interview` : `/c/${clientId}/pillars`}
+              className="text-sm underline underline-offset-4"
             >
-              {splittable.map((p) => (
-                <div
-                  key={p.id}
-                  className="border-border mt-4 border-t pt-4 first:mt-0 first:border-0 first:pt-0"
-                >
-                  <div className="mb-3 flex items-baseline justify-between gap-3">
-                    <p className="text-muted-foreground font-mono text-xs">
-                      {p.storage_path?.split('/').pop() ?? 'Pasted text'} · {p.text.length}{' '}
-                      characters
-                    </p>
-                    <RemoveDocument documentId={p.id} what="this file" />
-                  </div>
-                  <SplitControl documentId={p.id} candidates={p.candidates} />
-                </div>
-              ))}
-            </SectionCard>
-          )}
-
-          <p className="text-muted-foreground mt-6 mb-3 font-mono text-xs tracking-[0.12em] uppercase">
-            {usable} individual {usable === 1 ? 'post' : 'posts'} ready
-            {usable < 5 && usable > 0 && ' — fewer than five means no gold set'}
-          </p>
-
-          <ul className="border-border bg-card divide-border divide-y overflow-hidden rounded-xl border">
-            {enriched
-              .filter((p) => (p.candidates[0]?.posts.length ?? 0) < SPLIT_THRESHOLD)
-              .map((p) => (
-                <li key={p.id} className="flex items-start gap-3 px-4 py-3">
-                  <p className="line-clamp-3 flex-1 text-sm whitespace-pre-wrap">
-                    {p.text || (
-                      <span className="text-muted-foreground italic">No readable text</span>
-                    )}
-                  </p>
-                  <span className="shrink-0 pt-0.5">
-                    <RemoveDocument documentId={p.id} what="this post" />
-                  </span>
-                </li>
-              ))}
-          </ul>
-        </div>
+              {noVault ? 'Go to the interview' : 'Go to pillars'}
+            </Link>
+          }
+        >
+          {noVault
+            ? 'Upload an interview first — the Knowledge Vault is what posts are written from.'
+            : 'Generate this client’s content pillars first, so each post has something to aim at.'}
+        </EmptyState>
+      ) : (
+        <Workspace clientId={clientId} posts={rows} />
       )}
     </div>
   )

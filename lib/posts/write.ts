@@ -95,6 +95,7 @@ export async function writePost({
   clientId,
   pillarId,
   povIds,
+  intoPostId,
   db,
 }: {
   clientId: string
@@ -109,6 +110,17 @@ export async function writePost({
    * all - which left sections 6 and 7 with no caller and steps 4 to 8 of the
    * end-to-end check unrunnable while the screen was unbuilt.
    */
+  /**
+   * Write the drafts onto a post that already exists, instead of creating one.
+   *
+   * This is regenerate. It deliberately does not touch the post's `content`:
+   * the operator picks one of the new drafts through chooseDraft, which is
+   * what copies text onto the post. Overwriting here would throw away an
+   * edit they had already made to the draft they chose last time, in the
+   * middle of an action that is supposed to give them more options rather
+   * than fewer.
+   */
+  intoPostId?: string
   db?: SupabaseClient
 }): Promise<WriteResult> {
   const supabase = db ?? (await createClient())
@@ -215,18 +227,44 @@ export async function writePost({
   // The post carries the first draft's content until the operator chooses.
   // Something has to be in `content` - it is not null - and leaving it empty
   // would make an unchosen post look like a failed one on every other screen.
-  const { data: post, error: postError } = await supabase
-    .from('posts')
-    .insert({
-      client_id: clientId,
-      pillar_id: pillarId,
-      content: drafts[0].content,
-      status: 'draft',
-    })
-    .select('id')
-    .single()
+  //
+  // Regenerating skips all of that: the row is there, its content belongs to
+  // the operator, and only the drafts underneath it are new.
+  let post: { id: string }
+  if (intoPostId) {
+    const { data: existing } = await supabase
+      .from('posts')
+      .select('id, status')
+      .eq('id', intoPostId)
+      .eq('client_id', clientId)
+      .maybeSingle()
 
-  if (postError || !post) throw new Error(`Could not save the post: ${postError?.message}`)
+    if (!existing) throw new Error('That post no longer exists.')
+
+    // Checked again here, not only in the action that called in. By the time
+    // two providers have answered, a post that was a draft when the operator
+    // clicked may have been sent for review in another tab - and adding drafts
+    // under a post a client is reading is how approved text stops being the
+    // text that was approved.
+    if (existing.status !== 'draft') {
+      throw new Error(`This post is ${existing.status}, so it can no longer be regenerated.`)
+    }
+    post = { id: existing.id }
+  } else {
+    const { data: created, error: postError } = await supabase
+      .from('posts')
+      .insert({
+        client_id: clientId,
+        pillar_id: pillarId,
+        content: drafts[0].content,
+        status: 'draft',
+      })
+      .select('id')
+      .single()
+
+    if (postError || !created) throw new Error(`Could not save the post: ${postError?.message}`)
+    post = created
+  }
 
   const { error: draftsError } = await supabase.from('post_drafts').insert(
     drafts.map((d) => ({
@@ -243,9 +281,13 @@ export async function writePost({
   // Written from what went into the prompt, never from what the model says it
   // used. The model does not know which items it leaned on and will answer
   // the question anyway. The prompt input is the fact.
-  const { error: sourcesError } = await supabase
-    .from('post_sources')
-    .insert(sources.map((s) => ({ post_id: post.id, pov_id: s.id, client_id: clientId })))
+  // upsert, because regenerating writes the same pairs again and the primary
+  // key is (post_id, pov_id). The rows are already right; re-recording them
+  // must not be what fails the call.
+  const { error: sourcesError } = await supabase.from('post_sources').upsert(
+    sources.map((s) => ({ post_id: post.id, pov_id: s.id, client_id: clientId })),
+    { onConflict: 'post_id,pov_id', ignoreDuplicates: true }
+  )
   if (sourcesError) throw new Error(`Could not record the sources: ${sourcesError.message}`)
 
   return {

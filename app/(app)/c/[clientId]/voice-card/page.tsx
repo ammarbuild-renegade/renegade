@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { voiceCardReadiness } from '@/lib/brand/voice-card'
 import { PageHeader } from '@/components/page-header'
 import { VoiceCardEditor } from './editor'
 
@@ -6,25 +7,45 @@ export default async function VoiceCardPage({ params }: { params: Promise<{ clie
   const { clientId } = await params
   const supabase = await createClient()
 
-  const [{ data: card }, { data: posts }] = await Promise.all([
-    supabase
-      .from('voice_cards')
-      .select('sketch, banned_structures, gold_set_ids, generated_at, edited_at')
-      .eq('client_id', clientId)
-      .maybeSingle(),
-    supabase
-      .from('source_documents')
-      .select('id, content')
-      .eq('client_id', clientId)
-      .eq('type', 'past_post')
-      .order('created_at'),
-  ])
+  const [{ data: card }, { data: posts }, { count: questionnaires }, { count: interviews }] =
+    await Promise.all([
+      supabase
+        .from('voice_cards')
+        .select('sketch, banned_structures, gold_set_ids, generated_at, edited_at')
+        .eq('client_id', clientId)
+        .maybeSingle(),
+      supabase
+        .from('source_documents')
+        .select('id, content')
+        .eq('client_id', clientId)
+        .eq('type', 'past_post')
+        .order('created_at'),
+      supabase
+        .from('source_documents')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_id', clientId)
+        .eq('type', 'questionnaire'),
+      supabase
+        .from('transcripts')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_id', clientId)
+        .not('processed_at', 'is', null),
+    ])
 
   // Only posts with text. One without any teaches nothing and would waste a
   // slot in a gold set that holds five to eight.
   const pastPosts = (posts ?? [])
     .filter((p) => p.content?.trim())
     .map((p) => ({ id: p.id, content: p.content as string }))
+
+  // The card is generated automatically once the material is there. When it
+  // is not, the screen names the document that is missing rather than offering
+  // a button that would produce a card built on nothing.
+  const readiness = voiceCardReadiness({
+    hasQuestionnaire: (questionnaires ?? 0) > 0,
+    pastPostCount: pastPosts.length,
+    hasProcessedTranscript: (interviews ?? 0) > 0,
+  })
 
   // A gold set id that is no longer one of this client's past posts.
   //
@@ -58,6 +79,7 @@ export default async function VoiceCardPage({ params }: { params: Promise<{ clie
       */}
       <VoiceCardEditor
         key={card?.generated_at ?? 'empty'}
+        missing={readiness.missing}
         clientId={clientId}
         card={
           card

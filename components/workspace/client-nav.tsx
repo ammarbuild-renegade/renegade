@@ -8,6 +8,7 @@ import {
   Compass,
   FileText,
   LayoutGrid,
+  PenLine,
   Library,
   Mic,
   Target,
@@ -27,13 +28,13 @@ import {
  * pathname, because the route already names the segment and a parsed path
  * breaks the day a route gains a prefix.
  *
- * The `bar` variant is the same eight links laid out horizontally, for the
+ * The `bar` variant is the same links laid out horizontally, for the
  * mobile header where the sidebar is hidden. Without it a phone can open a
  * client and then reach none of their screens.
  */
 const SECTIONS = [
   { segment: '', label: 'Overview', icon: LayoutGrid },
-  { segment: 'posts', label: 'Past posts', icon: FileText },
+  { segment: 'material', label: 'Past posts', icon: FileText },
   { segment: 'voice-card', label: 'Voice Card', icon: AudioLines },
   { segment: 'blueprint', label: 'Blueprint', icon: Compass },
   { segment: 'vault', label: 'Knowledge Vault', icon: Library },
@@ -41,6 +42,7 @@ const SECTIONS = [
   { segment: 'interview', label: 'Interview', icon: ClipboardList },
   { segment: 'interview-brief', label: 'Interview brief', icon: ClipboardList },
   { segment: 'interview', label: 'Interview', icon: Mic },
+  { segment: 'posts', label: 'Posts', icon: PenLine },
 ] as const
 
 export function ClientNav({ variant = 'sidebar' }: { variant?: 'sidebar' | 'bar' }) {

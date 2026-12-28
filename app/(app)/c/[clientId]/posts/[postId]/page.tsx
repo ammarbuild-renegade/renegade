@@ -14,7 +14,7 @@ export default async function PostPage({
 
   const { data: post } = await supabase
     .from('posts')
-    .select('id, content, hook, status, pillar_id')
+    .select('id, content, hook, status, pillar_id, review_token')
     .eq('id', postId)
     .eq('client_id', clientId)
     .maybeSingle()
@@ -76,13 +76,18 @@ export default async function PostPage({
         title="Post"
         description={
           choiceMade
-            ? 'The chosen draft, ready to edit. Status changes come in Phase 5.'
+            ? 'The chosen draft, ready to edit and move through review.'
             : 'Two drafts, no labels. Choose the better writing.'
         }
       />
       <PostEditor
         clientId={clientId}
         post={{ id: post.id, content: post.content, hook: post.hook, status: post.status }}
+        reviewUrl={
+          post.status === 'review' && post.review_token
+            ? `${(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')}/review/${post.review_token}`
+            : null
+        }
         drafts={drafts}
         pillar={pillar ? { name: pillar.name, r3Objective: pillar.r3_objective } : null}
         sources={sources}

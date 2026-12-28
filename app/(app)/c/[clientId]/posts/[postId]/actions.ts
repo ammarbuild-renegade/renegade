@@ -5,10 +5,18 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { generateHooks, setHook } from '@/lib/posts/hooks'
 import { chooseDraft } from '@/lib/posts/write'
+import {
+  POST_STATUSES,
+  transitionPostStatus as transitionStatus,
+  type OperatorTargetStatus,
+  type PostStatus,
+} from '@/lib/posts/status'
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
 
 const Id = z.string().uuid()
+const Status = z.enum(POST_STATUSES)
+const OperatorTarget = z.enum(['qa', 'review', 'draft'])
 
 /**
  * Returns a client scoped to the signed-in operator, or null.
@@ -150,4 +158,39 @@ export async function pickHook(
 
   revalidatePath(`/c/${clientId}/posts/${postId}`)
   return {}
+}
+
+/** Move a post through the operator's review workflow. */
+export async function transitionPostStatus(
+  clientId: string,
+  postId: string,
+  expectedStatus: string,
+  nextStatus: string
+): Promise<{ status?: OperatorTargetStatus; reviewUrl?: string; error?: string }> {
+  const supabase = await requireOperator()
+  if (!supabase) return { error: 'You are not signed in as an operator.' }
+
+  if (!Id.safeParse(clientId).success || !Id.safeParse(postId).success) {
+    return { error: 'That post could not be found.' }
+  }
+
+  const expected = Status.safeParse(expectedStatus)
+  const next = OperatorTarget.safeParse(nextStatus)
+  if (!expected.success || !next.success) return { error: 'That status transition is invalid.' }
+
+  const result = await transitionStatus(
+    supabase,
+    clientId,
+    postId,
+    expected.data as PostStatus,
+    next.data
+  )
+  if ('error' in result) return result
+
+  revalidatePath(`/c/${clientId}/posts/${postId}`)
+  const reviewUrl = result.reviewToken
+    ? `${(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')}/review/${result.reviewToken}`
+    : undefined
+
+  return { status: result.status, reviewUrl }
 }

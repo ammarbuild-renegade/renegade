@@ -3,13 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { gatherClientMaterial, generateFromPrompt, isColdStart } from '@/lib/brand/generate'
-
-const VoiceCard = z.object({
-  sketch: z.string().min(1).max(4000),
-  banned_structures: z.array(z.string().min(1).max(300)).max(40),
-  gold_set_ids: z.array(z.string()).max(20),
-})
+import { gatherClientMaterial } from '@/lib/brand/generate'
+import { writeVoiceCard, voiceCardReadiness, describeMissing } from '@/lib/brand/voice-card'
 
 async function requireOperator() {
   const supabase = await createClient()
@@ -29,51 +24,32 @@ export async function generateVoiceCard(clientId: string) {
   const supabase = await requireOperator()
   if (!supabase) return { error: 'You are not signed in as an operator.' }
 
-  const material = await gatherClientMaterial(clientId)
+  // The same readiness rule the automatic path uses, so pressing the button
+  // early tells the operator what is missing rather than producing a card
+  // built on nothing and leaving them to notice.
+  const material = await gatherClientMaterial(clientId, supabase)
+  const { count: transcriptCount } = await supabase
+    .from('transcripts')
+    .select('id', { count: 'exact', head: true })
+    .eq('client_id', clientId)
+    .not('processed_at', 'is', null)
 
-  if (material.pastPosts.length === 0 && !material.questionnaire) {
-    return { error: 'This client has no questionnaire and no past posts yet.' }
+  const readiness = voiceCardReadiness({
+    hasQuestionnaire: Boolean(material.questionnaire),
+    pastPostCount: material.pastPosts.length,
+    hasProcessedTranscript: (transcriptCount ?? 0) > 0,
+  })
+
+  if (!readiness.ready) {
+    return { error: describeMissing(readiness.missing).join(' ') }
   }
 
-  let data
   try {
-    data = await generateFromPrompt(
-      'voice-card',
-      { QUESTIONNAIRE: material.questionnaire, PAST_POSTS: material.pastPosts },
-      VoiceCard
-    )
+    const result = await writeVoiceCard(supabase, clientId)
+    revalidatePath(`/c/${clientId}/voice-card`)
+    return { ok: true, coldStart: result.coldStart, dropped: result.dropped }
   } catch (e) {
     return { error: e instanceof Error ? e.message : 'Generation failed.' }
-  }
-
-  // The prompt is told to return only ids it was given. Check anyway.
-  //
-  // A reference post reaching the gold set is the bug that stays silent until
-  // voice scoring in Phase 6 and is unattributable by then: the model writes
-  // like the creator the client admires, the score says it matches, and
-  // nothing anywhere says why.
-  const allowed = new Set(material.pastPosts.map((p) => p.id))
-  const goldSet = data.gold_set_ids.filter((id) => allowed.has(id))
-
-  const { error } = await supabase.from('voice_cards').upsert(
-    {
-      client_id: clientId,
-      sketch: data.sketch,
-      banned_structures: data.banned_structures,
-      gold_set_ids: goldSet,
-      generated_at: new Date().toISOString(),
-      edited_at: null,
-    },
-    { onConflict: 'client_id' }
-  )
-
-  if (error) return { error: 'Generated the Voice Card but could not save it.' }
-
-  revalidatePath(`/c/${clientId}/voice-card`)
-  return {
-    ok: true,
-    coldStart: isColdStart(material),
-    dropped: data.gold_set_ids.length - goldSet.length,
   }
 }
 

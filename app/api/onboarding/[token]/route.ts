@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { generateVoiceCardIfReady } from '@/lib/brand/voice-card'
 import { checkToken } from '@/lib/onboarding/token'
 
 const Body = z.object({
@@ -64,6 +65,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     if (error) {
       return NextResponse.json({ error: 'Could not finish onboarding.' }, { status: 500 })
     }
+  }
+
+  // Onboarding is finished, so the material is as complete as it gets without
+  // an interview. after() because the client is waiting on this response and a
+  // Voice Card takes the better part of a minute - and because their
+  // onboarding must not fail just because the generation did.
+  if (parsed.data.final) {
+    after(async () => {
+      await generateVoiceCardIfReady(createAdminClient(), check.clientId)
+    })
   }
 
   return NextResponse.json({ ok: true })
