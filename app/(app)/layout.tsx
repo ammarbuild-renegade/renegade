@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { Logo } from '@/components/logo'
 import { createClient } from '@/lib/supabase/server'
 import { ClientNav } from '@/components/workspace/client-nav'
 import { ClientSwitcher } from '@/components/workspace/client-switcher'
@@ -63,9 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               R
             </span>
             <span className="min-w-0">
-              <span className="font-display block text-lg leading-none font-semibold">
-                Renegade
-              </span>
+              <Logo className="text-sidebar-foreground block h-5 w-auto" />
               <span className="text-muted-foreground mt-1 block font-mono text-xs tracking-[0.16em] uppercase">
                 Operator
               </span>
@@ -114,9 +113,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <span className="bg-brand font-display flex h-7 w-7 items-center justify-center rounded-md text-sm font-semibold text-white">
                 R
               </span>
-              <span className="font-display hidden text-base font-semibold sm:inline">
-                Renegade
-              </span>
+              <Logo className="text-foreground hidden h-4 w-auto sm:inline-block" />
             </Link>
 
             <div className="mx-auto min-w-0 flex-1 px-1">

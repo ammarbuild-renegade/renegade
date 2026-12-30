@@ -24,6 +24,12 @@ export const metadata: Metadata = {
   title: 'Renegade',
   description:
     'An operator-led platform that turns founder interviews into LinkedIn content written in their own voice.',
+  openGraph: {
+    title: 'Renegade',
+    description:
+      'An operator-led platform that turns founder interviews into LinkedIn content written in their own voice.',
+    images: ['/brand/Renegade-Primary.svg'],
+  },
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

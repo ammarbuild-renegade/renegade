@@ -1,3 +1,4 @@
+import { Logo } from '@/components/logo'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 /**
@@ -46,7 +47,7 @@ export default function Home() {
     <main className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-8">
       {/* ── mark ─────────────────────────────────────────────────────────── */}
       <header className="flex items-baseline gap-3 py-10">
-        <span className="font-display text-xl font-semibold tracking-tight">Renegade</span>
+        <Logo className="text-foreground h-6 w-auto" />
         <span className="text-brand font-mono text-[10px] tracking-[0.18em] uppercase">FYP-1</span>
 
         {/* Operator sign-in, kept quiet and to one side. There is deliberately
