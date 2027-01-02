@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { after } from 'next/server'
+import { scoreAndPersist } from '@/lib/scoring/persist'
 import { generateStructured, isConfigured, type Provider } from '@/lib/ai/provider'
 import { loadPrompt } from '@/lib/brand/generate'
 import { createClient } from '@/lib/supabase/server'
@@ -266,17 +268,22 @@ export async function writePost({
     post = created
   }
 
-  const { error: draftsError } = await supabase.from('post_drafts').insert(
-    drafts.map((d) => ({
-      client_id: clientId,
-      post_id: post.id,
-      provider: d.provider,
-      model: d.model,
-      content: d.content,
-      chosen: false,
-    }))
-  )
-  if (draftsError) throw new Error(`Could not save the drafts: ${draftsError.message}`)
+  const { data: savedDrafts, error: draftsError } = await supabase
+    .from('post_drafts')
+    .insert(
+      drafts.map((d) => ({
+        client_id: clientId,
+        post_id: post.id,
+        provider: d.provider,
+        model: d.model,
+        content: d.content,
+        chosen: false,
+      }))
+    )
+    .select('id, provider, content')
+  if (draftsError || !savedDrafts) {
+    throw new Error(`Could not save the drafts: ${draftsError?.message}`)
+  }
 
   // Written from what went into the prompt, never from what the model says it
   // used. The model does not know which items it leaned on and will answer
@@ -289,7 +296,35 @@ export async function writePost({
     { onConflict: 'post_id,pov_id', ignoreDuplicates: true }
   )
   if (sourcesError) throw new Error(`Could not record the sources: ${sourcesError.message}`)
-
+  // Phase 6 section 3: score both drafts, in the background.
+  //
+  // Both, not only the one the operator picks. `chosen` is the selection log,
+  // and the report compares it against the scores: did the operator pick the
+  // higher-scoring draft? Scoring only the chosen one leaves nothing to
+  // compare against.
+  //
+  // after(), because the operator is waiting on their drafts, not on a grade.
+  // And each score is caught on its own: a failed grading call must never
+  // cost the operator two good drafts. No score row is written on failure -
+  // that part is scoreAndPersist's rule, and it already enforces it.
+  after(async () => {
+    await Promise.all(
+      savedDrafts.map(async (draft) => {
+        try {
+          await scoreAndPersist({
+            postId: post.id,
+            clientId,
+            draftId: draft.id,
+            text: draft.content,
+            writtenBy: draft.provider === 'claude' ? 'claude' : 'openai',
+            db: supabase,
+          })
+        } catch (error) {
+          console.error(`Voice scoring failed for draft ${draft.id} of post ${post.id}:`, error)
+        }
+      })
+    )
+  })
   return {
     postId: post.id,
     drafts,
