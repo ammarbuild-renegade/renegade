@@ -27,7 +27,7 @@ vi.mock('@/lib/ai/provider', async (importOriginal) => {
       calls.push({ provider, prompt: opts.prompt, system: opts.system })
       // The real schema still runs, so a malformed response fails here exactly
       // as it would in production rather than sliding through the mock.
-      return { data: schema.parse(nextResponse.value), meta: {} }
+      return { data: schema.parse(nextResponse.value), meta: { model: 'judge-model-1' } }
     },
   }
 })
@@ -97,7 +97,7 @@ describe('the cross-model rule', () => {
 
 describe('the dimension it returns', () => {
   it('is shaped so composite() can use it unchanged', async () => {
-    const d = await scoreModelDimension(base)
+    const { dimension: d } = await scoreModelDimension(base)
 
     expect(d.name).toBe(DIMENSION_NAME)
     expect(d.method).toBe('model')
@@ -109,7 +109,7 @@ describe('the dimension it returns', () => {
   it('combines with the computed five into a composite in range', async () => {
     const six = [
       ...computedDimensions({ post: base.post, goldSet }),
-      await scoreModelDimension(base),
+      (await scoreModelDimension(base)).dimension,
     ]
     const c = composite(six)
 
@@ -124,6 +124,11 @@ describe('the dimension it returns', () => {
     expect(sent.POST_CONTENT).toBe(base.post)
     expect(sent.VOICE_SKETCH).toBe(base.voiceSketch)
     expect(sent.GOLD_SET).toEqual(goldSet)
+  })
+
+  it('returns the model id the row has to record, which scorerFor cannot supply', async () => {
+    const { model } = await scoreModelDimension(base)
+    expect(model).toBe('judge-model-1')
   })
 
   it('loads the prompt from the file rather than inlining it', async () => {
@@ -170,24 +175,24 @@ describe('a malformed response', () => {
 
 describe('a thin gold set', () => {
   it('says so in the evidence rather than scoring around it', async () => {
-    const d = await scoreModelDimension({ ...base, goldSet: [] })
+    const { dimension: d } = await scoreModelDimension({ ...base, goldSet: [] })
     expect(d.evidence).toContain('voice sketch')
     expect(d.evidence).toContain('0 posts')
   })
 
   it('counts one post in the singular', async () => {
-    const d = await scoreModelDimension({ ...base, goldSet: [goldSet[0]] })
+    const { dimension: d } = await scoreModelDimension({ ...base, goldSet: [goldSet[0]] })
     expect(d.evidence).toContain('1 post.')
   })
 
   it('stays applicable, because a sketch still carries a signal', async () => {
-    const d = await scoreModelDimension({ ...base, goldSet: [] })
+    const { dimension: d } = await scoreModelDimension({ ...base, goldSet: [] })
     expect(d.notApplicable).toBeUndefined()
     expect(d.weight).toBe(MODEL_DIMENSION_WEIGHT)
   })
 
   it('adds no note when the gold set is real', async () => {
-    const d = await scoreModelDimension(base)
+    const { dimension: d } = await scoreModelDimension(base)
     expect(d.evidence).toBe('Opens flat, as the gold set does.')
   })
 })

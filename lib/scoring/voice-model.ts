@@ -41,6 +41,9 @@ export const ModelRubric = z.object({
 
 export type ModelRubric = z.infer<typeof ModelRubric>
 
+/** The dimension, plus the model id the row has to record. */
+export type ScoredDimension = { dimension: Dimension; model: string }
+
 export type ModelDimensionInput = {
   post: string
   /** The Voice Card's prose sketch. Never the banned list - that is computed. */
@@ -64,7 +67,7 @@ export async function scoreModelDimension({
   voiceSketch,
   goldSet,
   writtenBy,
-}: ModelDimensionInput): Promise<Dimension> {
+}: ModelDimensionInput): Promise<ScoredDimension> {
   // The cross-model rule, from CLAUDE.md and prompts/voice-score.md. One
   // function with one test, rather than an `if` here that someone inverts.
   const provider = scorerFor(writtenBy)
@@ -73,7 +76,7 @@ export async function scoreModelDimension({
 
   const sketchOnly = goldSet.length < SKETCH_ONLY_BELOW
 
-  const { data } = await generateStructured(
+  const { data, meta } = await generateStructured(
     provider,
     {
       system,
@@ -94,7 +97,7 @@ export async function scoreModelDimension({
     ModelRubric
   )
 
-  return {
+  const dimension: Dimension = {
     name: DIMENSION_NAME,
     score: data.score,
     weight: MODEL_DIMENSION_WEIGHT,
@@ -103,4 +106,11 @@ export async function scoreModelDimension({
       ? `${data.evidence} (Judged against the voice sketch; the gold set has ${goldSet.length} post${goldSet.length === 1 ? '' : 's'}.)`
       : data.evidence,
   }
+
+  // meta.model is the provider's own model id, which voice_scores.scoring_model
+  // requires and scorerFor cannot supply: scorerFor names the provider, not
+  // the version that actually judged. Returned rather than logged so the row
+  // records which model produced the score and the cross-model rule can be
+  // audited after the fact rather than trusted.
+  return { dimension, model: meta.model }
 }
