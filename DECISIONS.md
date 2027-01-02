@@ -5,6 +5,73 @@ in month six nobody remembers why something was decided in month one.
 
 ---
 
+## 2027-01-02 — The sixth voice dimension's weight is 0.25, and the other five were left short on purpose
+
+The five computed dimensions in `lib/scoring/voice.ts` sum to 0.75, not 1. That looked
+like an arithmetic mistake for three phases and was not one: the gap was reserved for
+the model's rubric judgement, which Phase 6 added.
+
+The split is 0.75 computed to 0.25 model, and the ratio is the argument. Feature 13 is
+in scope because the jury asked how voice match is evaluated, and the answer has to be
+a rubric that can be taken apart in front of them. Three quarters of the composite is
+arithmetic anybody can recompute by hand from the stored evidence. The remaining
+quarter is a judgement, weighted heavily enough to move a score and not heavily enough
+to decide one on its own.
+
+`tests/voice-model-dimension.test.ts` asserts the six weights sum to exactly 1, so the
+next person to adjust one finds out immediately rather than discovering that composites
+have been quietly computed against 0.8 for a month.
+
+---
+
+## 2027-01-02 — Both drafts are scored, not the one the operator picks
+
+The obvious design is to score the chosen draft and save a model call. It destroys the
+most interesting measurement in the project.
+
+`post_drafts.chosen` already records which draft the operator selected, and it exists
+because that selection is a measured result for the report. If only the chosen draft is
+scored, the report can say what the average score of shipped posts was — a number with
+no control, since nothing was scored that the operator rejected.
+
+Scoring both makes the real question answerable: **when the operator picked a draft, did
+they pick the higher-scoring one?** Agreement is evidence the rubric measures what a
+trained human measures. Disagreement is more interesting still, and says something about
+either the rubric or the operator that is worth knowing before the viva. Either way it is
+a result rather than a demo.
+
+The cost is one extra model call per post, at low effort, on the cheaper half of the
+work. That is the whole price of having a control group.
+
+---
+
+## 2027-01-02 — A failed voice score writes nothing, and costs the operator nothing
+
+Two rules in `scoreAndPersist`, and they are separate.
+
+**Nothing is written unless the whole score succeeded.** Rule 5 in `CLAUDE.md`, and the
+reason is that a partial score is not visibly partial. A row carrying five computed
+dimensions and a composite weighted over 0.75 is a well-formed row: the database accepts
+it, the screen renders it, and nothing downstream can tell it from a real score. So the
+model call happens before the insert and a malformed response throws, rather than the
+function filling in a plausible 0.5 to keep going.
+
+**A scoring failure must never cost the operator their drafts.** Scoring runs after
+generation, and generation is the expensive half. If the scorer throws and the caller
+does not catch it, two good drafts disappear because a grading call timed out. Scoring is
+an enhancement to a post that already exists, which is why section 3 of the Phase 6 guide
+puts it behind `after()` and why `scoreAndPersist` throws cleanly instead of deciding for
+its caller what a failure means.
+
+Related: the gold set is loaded by `gold_set_ids` **and** filtered to `type = past_post`.
+That second filter is redundant if `gold_set_ids` only ever holds the client's own posts,
+and it is deliberate defence in depth, for the same reason as the 2026-12-06 decision
+below. A reference post reaching the scorer produces a score that is still between 0 and 1
+while measuring how closely the draft resembles a creator the client admires. The failure
+is silent, and the guard costs one line.
+
+---
+
 ## 2026-12-27 — The client's workspace lives at `/portal`, not `/c/[clientId]`
 
 Section 6 of the Phase 5 guide left the choice open and asked for it to be written
